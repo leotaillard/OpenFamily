@@ -45,8 +45,9 @@ all in one place, on **your** server, with **your** data.
 | 🔄 **Real-time sync** | Instant updates across every device (WebSocket) |
 | 🔔 **Notifications** | Appointment reminders, task alerts (Web Push VAPID) + in-app |
 | 👥 **Shared accounts** | Invite by link, **access requests**, **ownership transfer** |
+| 🔑 **Single sign-on** | Sign in with your own OpenID Connect provider (Authentik, Keycloak, Pocket ID...), optional SSO-only servers, **sign out of all devices** |
 | 🛡️ **Roles & permissions** | **Parent / child** accounts — read-only budget for children |
-| 🌍 **Multilingual** | **English / French / Simplified Chinese** interface with automatic detection |
+| 🌍 **Multilingual** | **English / French / German / Portuguese / Russian / Spanish / Simplified Chinese** interface with automatic detection |
 | 📴 **Offline mode** | Browse cached data without a connection (PWA) |
 
 ## 📸 Screenshots
@@ -134,9 +135,9 @@ npm run smoke:api
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:1.8.2
+    image: ghcr.io/nexaflowfrance/openfamily-server:1.9.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:1.8.2
+    image: ghcr.io/nexaflowfrance/openfamily-client:1.9.0
 ```
 
 then run `docker compose pull server client && docker compose up -d`, without `--build`. The image names need their `-server` / `-client` suffix. Settings such as `REGISTRATION_ENABLED` are read by the server at startup, so the published images need no rebuild.
@@ -165,14 +166,15 @@ npm run dev
 ## 🧰 Tech stack
 
 **Frontend** — React 19 · TypeScript · Vite 7 · TailwindCSS · Radix UI · i18next · PWA (service worker, web push, offline)
-**Backend** — Node.js 20 · Express · PostgreSQL 16 (auto-migration) · WebSocket · Web Push (VAPID) · JWT + bcrypt 12 · helmet · rate limiting
+**Backend** — Node.js 26 · Express · PostgreSQL 16 (auto-migration) · WebSocket · Web Push (VAPID) · JWT + bcrypt 12 · helmet · rate limiting
 **DevOps** — Docker Compose (postgres, server, client/nginx) · GitHub Actions (CI + Docker publish to ghcr.io + GitHub Pages demo)
 
 ## 🔐 Security
 
 JWT auth (7 days, auto refresh) · passwords hashed with **bcrypt (cost 12)** · secure HTTP
 headers via **helmet** · rate limiting on auth endpoints · strict configurable CORS ·
-server-side input validation · structured logs (no sensitive data).
+server-side input validation · structured logs (no sensitive data) · optional **OpenID Connect
+single sign-on** (PKCE, signed ID tokens) · sessions revocable per account.
 
 ## 🗺️ Roadmap
 

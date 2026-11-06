@@ -31,8 +31,9 @@
 | 🔄 **Sync temps réel** | Mise à jour instantanée entre tous les appareils (WebSocket) |
 | 🔔 **Notifications** | Rappels de rendez-vous, alertes tâches (Web Push VAPID) + in-app |
 | 👥 **Comptes partagés** | Invitations par lien, demandes d'accès, transfert de propriété |
+| 🔑 **Connexion unique (SSO)** | Connexion avec votre propre fournisseur OpenID Connect (Authentik, Keycloak, Pocket ID...), serveurs 100 % SSO en option, **déconnexion de tous les appareils** |
 | 🛡️ **Rôles & permissions** | Comptes **parent / enfant** — budget en lecture seule pour les enfants |
-| 🌍 **Multilingue** | Interface **français / anglais / chinois simplifié** avec détection automatique |
+| 🌍 **Multilingue** | Interface **français / anglais / allemand / portugais / russe / espagnol / chinois simplifié** avec détection automatique |
 | 📴 **Mode hors ligne** | Consultation des données en cache sans connexion (PWA) |
 
 ## 🔗 Intégrations tierces
@@ -94,9 +95,9 @@ docker-compose up -d --build
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:1.8.2
+    image: ghcr.io/nexaflowfrance/openfamily-server:1.9.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:1.8.2
+    image: ghcr.io/nexaflowfrance/openfamily-client:1.9.0
 ```
 
 puis lancez `docker compose pull server client && docker compose up -d`, sans `--build`. Les noms d'image prennent bien le suffixe `-server` / `-client`. Les réglages comme `REGISTRATION_ENABLED` sont lus par le serveur au démarrage : les images publiées n'ont pas besoin d'être reconstruites.
@@ -113,12 +114,12 @@ npm run dev
 ## 🛠️ Technologies
 
 **Frontend** : React 19 · TypeScript · Vite 7 · TailwindCSS · Radix UI · i18next · PWA
-**Backend** : Node 20 · Express · PostgreSQL 16 · WebSocket · Web Push (VAPID) · JWT + bcrypt
+**Backend** : Node 26 · Express · PostgreSQL 16 · WebSocket · Web Push (VAPID) · JWT + bcrypt
 **DevOps** : Docker Compose · GitHub Actions (CI + publication ghcr.io)
 
 ## 🔐 Sécurité
 
-JWT (7 j, refresh auto) · bcrypt (cost 12) · helmet · rate limiting · CORS strict · validation serveur.
+JWT (7 j, refresh auto) · bcrypt (cost 12) · helmet · rate limiting · CORS strict · validation serveur · connexion unique OpenID Connect en option (PKCE, jetons signés) · sessions révocables par compte.
 
 ## 💛 Soutenir le projet
 

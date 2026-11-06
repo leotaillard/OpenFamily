@@ -7,17 +7,18 @@ import { withTextLines } from '../lib/recipeLines';
 import { OPENFAMILY_VERSION } from '../version';
 import { cleanContent, cleanImage, cleanLink } from '../lib/postFields';
 import { cleanImageUrl } from '../lib/recipeImage';
+import { isLanguage } from '../lib/languages';
 
 const PORTABLE_FORMAT = 'openfamily-portable';
 const PORTABLE_VERSION = '2.0';
 const SUPPORTED_IMPORT_VERSIONS = new Set(['1.0', PORTABLE_VERSION]);
-const SUPPORTED_LANGUAGES = new Set(['fr', 'en', 'pt', 'ru', 'zh']);
 
 const PORTABLE_EXCLUSIONS = [
     'password_hashes_and_authentication_tokens',
     'account_authorization_and_family_membership_state',
     'calendar_tokens',
     'password_reset_tokens',
+    'single_sign_on_identities_and_sign_in_flows',
     'family_invites_and_join_requests',
     'push_subscriptions',
     'generated_notifications',
@@ -37,7 +38,7 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
     ]),
     tasks: new Set([
         'id', 'title', 'description', 'is_completed', 'due_date', 'frequency',
-        'priority', 'assigned_to', 'completed_at', 'points', 'pending_approval',
+        'priority', 'assigned_to', 'completed_at', 'points', 'pending_approval', 'category',
         'created_at', 'updated_at',
     ]),
     recipes: new Set([
@@ -506,7 +507,7 @@ router.post('/import', requireParent, importBodyParser, async (req: AuthRequest,
             const assignments: string[] = [];
             const values: unknown[] = [];
 
-            if (typeof ref.language === 'string' && SUPPORTED_LANGUAGES.has(ref.language)) {
+            if (isLanguage(ref.language)) {
                 values.push(ref.language);
                 assignments.push(`language = $${values.length}`);
             }

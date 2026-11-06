@@ -7,16 +7,23 @@ let store: DemoStore = createSeed();
 
 // Family-customizable category lists (mirrors /api/categories). Reset on reload,
 // like everything else in the demo. Keep in sync with hooks/useCategories.ts.
-let demoCategories: Record<'shopping' | 'recipe' | 'budget', string[]> = {
+let demoCategories: Record<'shopping' | 'recipe' | 'budget' | 'task', string[]> = {
     shopping: ['Alimentation', 'Bebe', 'Menage', 'Sante', 'Autre'],
     recipe: ['Entrée', 'Plat', 'Dessert', 'Snack'],
     budget: [
         'Logement', 'Alimentation', 'Transport', 'Santé', 'Loisirs',
         'Abonnements', 'Assurance', 'Enfants', 'Maison', 'Autre',
     ],
+    task: ['Cuisine', 'Chambre', 'Salle de bain', 'Salon', 'Extérieur', 'École', 'Administratif', 'Autre'],
 };
 
 type Json = Record<string, unknown>;
+
+// The member's dashboard layout (mirrors /api/auth/dashboard-prefs). Reset on
+// reload, like everything else. Without this route the fallback below answered
+// an empty array and the dashboard crashed on `prefs.order`.
+let demoDashboardPrefs: Json = { order: ['stats', 'agenda', 'planning', 'quick', 'notes'], hidden: [], agendaView: 'day' };
+
 const ok = <T,>(data: T) => ({ success: true, data });
 const uid = () =>
     (typeof crypto !== 'undefined' && crypto.randomUUID
@@ -305,11 +312,16 @@ async function route(method: string, path: string, q: Record<string, string>, bo
 
     // ── Auth ──────────────────────────────────────────────────────────────────
     if (path === '/api/auth/me') return ok({ user: store.user });
+    // The demo has no identity provider: password sign-in only.
+    if (path === '/api/auth/config') {
+        return ok({ passwordLogin: true, passwordSignup: true, passwordReset: false, oidc: { enabled: false, name: null, signup: false } });
+    }
+    if (path === '/api/auth/logout-all') return ok({});
     if (path === '/api/auth/login' || path === '/api/auth/register' || path === '/api/auth/refresh' || path === '/api/invites/join' || path === '/api/invites/leave')
         return ok({ token: 'demo-token', user: store.user });
     if (path === '/api/auth/currency') { store.user = { ...store.user, currency: body.currency }; return ok({ user: store.user }); }
     if (path === '/api/auth/language') {
-        if (!['fr', 'en', 'pt', 'ru', 'zh', 'es'].includes(String(body.language))) throw new Error('Invalid language'); // mirrors the server's 400
+        if (!['fr', 'en', 'pt', 'ru', 'zh', 'es', 'de'].includes(String(body.language))) throw new Error('Invalid language'); // mirrors the server's 400
         store.user = { ...store.user, language: body.language };
         return ok({ user: store.user });
     }
@@ -330,13 +342,17 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         }
         return ok({ disabled_modules: (store.user.disabled_modules as string[]) ?? [] });
     }
+    if (path === '/api/auth/dashboard-prefs') {
+        if (method === 'PUT') demoDashboardPrefs = { ...demoDashboardPrefs, ...body };
+        return ok(demoDashboardPrefs);
+    }
 
     // ── Categories (family-customizable lists) ───────────────────────────────
     if (path === '/api/categories') {
         if (method === 'PUT') {
             const mod = body.module as string;
             const list = Array.isArray(body.categories) ? (body.categories as string[]) : [];
-            if ((mod === 'shopping' || mod === 'recipe' || mod === 'budget') && list.length > 0) {
+            if ((mod === 'shopping' || mod === 'recipe' || mod === 'budget' || mod === 'task') && list.length > 0) {
                 demoCategories = { ...demoCategories, [mod]: list.map((c) => String(c).trim()).filter(Boolean) };
             }
         }
@@ -750,6 +766,29 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     if (seg[1] === 'invites') return ok({});
 
     // ── Family notes (fridge post-its) ──────────────────────────────────────────
+    // ── Family wall (posts) ───────────────────────────────────────────────────
+    if (path === '/api/posts/latest') return ok((store.posts as Json[])[0] ?? null);
+    if (path === '/api/posts' && method === 'GET') return ok(store.posts);
+    if (path === '/api/posts' && method === 'POST') {
+        return ok(create('posts', {
+            user_id: store.user.id, author_user_id: store.user.id, author_name: store.user.name, author_avatar: null,
+            content: String(body.content || '').trim(), image_url: body.image_url ?? null, link_url: body.link_url ?? null,
+            updated_at: new Date().toISOString(), seen_by: [], is_seen: true, is_own: true,
+        }));
+    }
+    if (seg[1] === 'posts' && seg[2] && last === 'seen' && method === 'POST') {
+        const post = (store.posts as Json[]).find((p) => p.id === seg[2]);
+        if (post && !post.is_seen) {
+            post.is_seen = true;
+            post.seen_by = [...(post.seen_by as Json[]), { id: store.user.id, name: store.user.name, seen_at: new Date().toISOString() }];
+        }
+        return ok({});
+    }
+    if (seg[1] === 'posts' && seg[2]) {
+        if (method === 'PUT') return ok(update('posts', seg[2], { ...body, updated_at: new Date().toISOString() }));
+        if (method === 'DELETE') { remove('posts', seg[2]); return ok({}); }
+    }
+
     if (path === '/api/notes' && method === 'GET') {
         // Like the server: drop expired notes, newest first (naive local strings
         // compare correctly as plain strings).

@@ -77,5 +77,8 @@
       "image": "Cette photo ne peut pas être utilisée.",
       "imageTooLarge": "Cette photo est encore trop volumineuse après redimensionnement."
     }
+  },
+  "rail": {
+    "label": "Sections"
   }
 }

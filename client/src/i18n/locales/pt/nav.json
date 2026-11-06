@@ -77,5 +77,8 @@
       "image": "Essa foto não pôde ser usada.",
       "imageTooLarge": "Essa foto ainda é grande demais depois de redimensionada."
     }
+  },
+  "rail": {
+    "label": "Seções"
   }
 }

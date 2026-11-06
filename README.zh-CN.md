@@ -45,8 +45,9 @@ OpenFamily 是 **Cozi 和 FamilyWall 等应用的自托管替代方案**：将�
 | 🔄 **实时同步** | 通过 WebSocket 在所有设备之间即时更新 |
 | 🔔 **通知** | 日程提醒、任务警报（Web Push VAPID）和应用内通知 |
 | 👥 **共享账号** | 通过链接邀请、**访问请求**、**所有权转让** |
+| 🔑 **单点登录** | 使用您自己的 OpenID Connect 身份提供商登录（Authentik、Keycloak、Pocket ID……），可选仅限 SSO 的服务器，**在所有设备上退出登录** |
 | 🛡️ **角色与权限** | **家长/孩子**账号——孩子只能以只读方式查看预算 |
-| 🌍 **多语言** | 支持**英语/法语/简体中文**界面和自动检测 |
+| 🌍 **多语言** | 支持**英语/法语/德语/葡萄牙语/俄语/西班牙语/简体中文**界面和自动检测 |
 | 📴 **离线模式** | 无网络连接时仍可浏览缓存数据（PWA） |
 
 ## 📸 界面截图
@@ -131,9 +132,9 @@ npm run smoke:api
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:1.8.2
+    image: ghcr.io/nexaflowfrance/openfamily-server:1.9.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:1.8.2
+    image: ghcr.io/nexaflowfrance/openfamily-client:1.9.0
 ```
 
 然后运行 `docker compose pull server client && docker compose up -d`（不要加 `--build`）。镜像名必须带 `-server` / `-client` 后缀。`REGISTRATION_ENABLED` 等设置由服务器在启动时读取，已发布的镜像无需重新构建。
@@ -162,7 +163,7 @@ npm run dev
 ## 🧰 技术栈
 
 **前端**——React 19 · TypeScript · Vite 7 · TailwindCSS · Radix UI · i18next · PWA（Service Worker、Web Push、离线模式）  
-**后端**——Node.js 20 · Express · PostgreSQL 16（自动迁移）· WebSocket · Web Push（VAPID）· JWT + bcrypt 12 · helmet · 限流  
+**后端**——Node.js 26 · Express · PostgreSQL 16（自动迁移）· WebSocket · Web Push（VAPID）· JWT + bcrypt 12 · helmet · 限流  
 **DevOps**——Docker Compose（postgres、server、client/nginx）· GitHub Actions（CI、发布 Docker 镜像到 ghcr.io、GitHub Pages 演示）
 
 ## 🔐 安全

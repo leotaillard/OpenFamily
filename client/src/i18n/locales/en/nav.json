@@ -77,5 +77,8 @@
       "image": "That photo could not be used.",
       "imageTooLarge": "That photo is still too large after resizing."
     }
+  },
+  "rail": {
+    "label": "Sections"
   }
 }
