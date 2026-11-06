@@ -10,7 +10,7 @@ import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { Card, CardContent, Button, Dialog, Input, Textarea, DatePicker, Badge, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 
-// Homework is a task with category = 'homework': due_date is the hand-in date,
+// Homework is a task with kind = 'homework': due_date is the hand-in date,
 // completed_at is when it was actually done, and points + parent approval work
 // exactly as for chores (see server/src/routes/tasks.ts).
 
@@ -20,7 +20,7 @@ interface Homework {
     title: string;
     description?: string;
     subject?: string | null;
-    category: string;
+    kind: string;
     is_completed: boolean;
     due_date?: string;
     completed_at?: string;
@@ -102,7 +102,7 @@ const HomeworkPage: React.FC = () => {
     const load = async () => {
         try {
             const resp = await api.get<{ success: boolean; data: Homework[] }>('/api/tasks');
-            if (resp.success) setItems(resp.data.filter((t) => t.category === 'homework'));
+            if (resp.success) setItems(resp.data.filter((t) => t.kind === 'homework'));
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Impossible de charger les devoirs');
         }
@@ -165,7 +165,7 @@ const HomeworkPage: React.FC = () => {
             subject: form.subject,
             due_date: form.due_date,
             assigned_to: form.assigned_to,
-            category: 'homework',
+            kind: 'homework',
             // Children never send points; the server ignores it anyway.
             points: isParent ? parseInt(form.points, 10) || 0 : undefined,
         };

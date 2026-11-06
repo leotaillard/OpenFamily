@@ -643,7 +643,8 @@ export const runMigrations = async () => {
             for (const migration of migrations) {
                 await client.query(migration);
             }
-            const report = await runVersionedMigrations(client, [...coreMigrations, ...forkMigrations]);
+            // Fork migrations first: fork/0002 must free the name `category` before core/0007.
+            const report = await runVersionedMigrations(client, [...forkMigrations, ...coreMigrations]);
             if (report.unknown.length > 0) {
                 // A newer OpenFamily ran against this database before this one.
                 // Its tables are still there; say so rather than refuse to start.

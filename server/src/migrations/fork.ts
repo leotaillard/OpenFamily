@@ -16,4 +16,15 @@ export const forkMigrations: readonly Migration[] = [
             'ALTER TABLE tasks ADD COLUMN subject VARCHAR(50)',
         ],
     },
+    {
+        // Upstream 1.9 adds its own tasks.category (a per-family list: rooms, kinds
+        // of chore...). Ours held 'chore' | 'homework' under the same name, so it
+        // becomes `kind`. This must run BEFORE core/0007-task-categories (see the
+        // order in db.ts): that migration is "ADD COLUMN IF NOT EXISTS category",
+        // which would otherwise silently do nothing against our old column.
+        id: 'fork/0002-task-kind',
+        statements: [
+            'ALTER TABLE tasks RENAME COLUMN category TO kind',
+        ],
+    },
 ];
