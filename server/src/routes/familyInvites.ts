@@ -6,6 +6,8 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { issueAccessToken, revokeUserSessions } from '../lib/authTokens';
 import { broadcast } from '../lib/broadcaster';
 import { createLocalizedNotification } from '../lib/notifications';
+import { moveFamilyData } from '../lib/familyData';
+import { forgetFamilyTimeZones } from '../lib/timeZone';
 import { normalizeEmail } from '../lib/normalize';
 import { isMailEnabled, sendFamilyInviteEmail } from '../lib/mailer';
 import { resolveAppBaseUrl } from '../lib/appUrl';
@@ -348,26 +350,6 @@ router.put('/members/:userId/role', async (req: AuthRequest, res) => {
     return res.json({ success: true, data: rows[0] });
 });
 
-// Family-scoped tables whose user_id points to the family owner.
-const FAMILY_SCOPED_TABLES = [
-    'family_members',
-    'family_posts',
-    'shopping_items',
-    'shopping_list_templates',
-    'tasks',
-    'appointments',
-    'schedule_entries',
-    'recipes',
-    'meal_plans',
-    'budget_entries',
-    'budget_limits',
-    'recurring_expenses',
-    'recurring_expense_logs',
-    'reward_transactions',
-    'reward_settings',
-    'reward_goals',
-] as const;
-
 // POST /transfer-ownership - owner hands the family (and all its data) to a member
 router.post('/transfer-ownership', guarded('family.transfer_failed', async (req, res) => {
     if (!req.isOwner) {
@@ -405,13 +387,10 @@ router.post('/transfer-ownership', guarded('family.transfer_failed', async (req,
             if (stillMember.rows.length === 0) throw new FamilyChangedError();
             const members = await tx.query('SELECT id FROM users WHERE family_owner_id = $1', [oldOwnerId]);
 
-            // Re-key every family-scoped table from the old owner to the new owner.
-            // The new owner's pre-join standalone rows (if any) are orphaned and inaccessible,
-            // so we drop them first to avoid unique-constraint clashes.
-            for (const table of FAMILY_SCOPED_TABLES) {
-                await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [newOwnerId]);
-                await tx.query(`UPDATE ${table} SET user_id = $1 WHERE user_id = $2`, [newOwnerId, oldOwnerId]);
-            }
+            // Everything the family owns follows: its rows in every table, and
+            // the family-wide settings kept on the owner's own row (lib/familyData).
+            await moveFamilyData(tx, oldOwnerId, newOwnerId);
+            forgetFamilyTimeZones();
 
             // Swap ownership pointers.
             await tx.query('UPDATE users SET family_owner_id = NULL WHERE id = $1', [newOwnerId]);
@@ -452,8 +431,10 @@ router.post('/transfer-ownership', guarded('family.transfer_failed', async (req,
             pt: { title: '👑 Você é o proprietário', message: 'A propriedade da família foi transferida para você.' },
             ru: { title: '👑 Вы теперь владелец', message: 'Права владельца семьи переданы вам.' },
             es: { title: '👑 Eres el propietario', message: 'La propiedad de la familia se ha transferido a tu cuenta.' },
+            ca: { title: '👑 Ara ets el propietari', message: 'La propietat de la família s’ha transferit al teu compte.' },
             zh: { title: '👑 您现在是家庭所有者', message: '家庭所有权已转移给您。' },
             de: { title: '👑 Du bist jetzt Eigentümer', message: 'Die Eigentümerschaft der Familie wurde an dich übertragen.' },
+            ja: { title: '👑 オーナーになりました', message: '家族の所有権があなたに移譲されました。' },
         },
         type: 'family_ownership_transferred',
         url: '/family',
@@ -542,8 +523,10 @@ router.post('/requests', async (req: AuthRequest, res) => {
             pt: { title: '👪 Nova solicitação de acesso', message: `${who} quer entrar na sua família.` },
             ru: { title: '👪 Новый запрос на вступление', message: `${who} хочет присоединиться к вашей семье.` },
             es: { title: '👪 Nueva solicitud de acceso', message: `${who} quiere unirse a tu familia.` },
+            ca: { title: '👪 Nova sol·licitud d’accés', message: `${who} vol unir-se a la teva família.` },
             zh: { title: '👪 新的加入请求', message: `${who} 希望加入您的家庭。` },
             de: { title: '👪 Neue Beitrittsanfrage', message: `${who} möchte deiner Familie beitreten.` },
+            ja: { title: '👪 新しい参加リクエスト', message: `${who} さんが家族への参加を希望しています。` },
         },
         type: 'family_join_request',
         url: '/family',
@@ -645,8 +628,10 @@ router.post('/requests/:id/approve', guarded('family.approve_failed', async (req
             pt: { title: '✅ Solicitação aceita', message: 'Sua solicitação para entrar na família foi aceita.' },
             ru: { title: '✅ Запрос принят', message: 'Ваш запрос на вступление в семью принят.' },
             es: { title: '✅ Solicitud aceptada', message: 'Tu solicitud para unirte a la familia ha sido aceptada.' },
+            ca: { title: '✅ Sol·licitud acceptada', message: 'S’ha acceptat la teva sol·licitud per unir-te a la família.' },
             zh: { title: '✅ 请求已接受', message: '您的家庭加入请求已被接受。' },
             de: { title: '✅ Anfrage angenommen', message: 'Deine Anfrage, der Familie beizutreten, wurde angenommen.' },
+            ja: { title: '✅ リクエストが承認されました', message: '家族への参加リクエストが承認されました。' },
         },
         type: 'family_join_approved',
         url: '/family',
@@ -681,8 +666,10 @@ router.post('/requests/:id/reject', async (req: AuthRequest, res) => {
             pt: { title: 'Solicitação recusada', message: 'Sua solicitação para entrar na família foi recusada.' },
             ru: { title: 'Запрос отклонён', message: 'Ваш запрос на вступление в семью отклонён.' },
             es: { title: 'Solicitud rechazada', message: 'Tu solicitud para unirte a la familia ha sido rechazada.' },
+            ca: { title: 'Sol·licitud rebutjada', message: 'S’ha rebutjat la teva sol·licitud per unir-te a la família.' },
             zh: { title: '请求已拒绝', message: '您的家庭加入请求已被拒绝。' },
             de: { title: 'Anfrage abgelehnt', message: 'Deine Anfrage, der Familie beizutreten, wurde abgelehnt.' },
+            ja: { title: 'リクエストが却下されました', message: '家族への参加リクエストが却下されました。' },
         },
         type: 'family_join_rejected',
         url: '/family',

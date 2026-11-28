@@ -1,6 +1,6 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import logger from './logger';
-import { isLanguage, Language } from './languages';
+import { Language, writingLanguage } from './languages';
 
 /**
  * Transactional email.
@@ -49,10 +49,7 @@ const getTransporter = (): Transporter => {
     return transporter;
 };
 
-const normalizeLanguage = (language?: string | null): Language => {
-    const primary = language?.trim().toLowerCase().split(/[-_]/)[0];
-    return isLanguage(primary) ? primary : 'fr';
-};
+const normalizeLanguage = (language?: string | null): Language => writingLanguage(language);
 
 /** Escape characters that would break out of HTML text nodes or attributes. */
 const escapeHtml = (value: string): string =>
@@ -216,7 +213,7 @@ const deliver = async (to: string, content: EmailContent, kind: string): Promise
 
 const formatDate = (date: Date, lang: Language): string =>
     new Intl.DateTimeFormat(
-        lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : lang === 'ru' ? 'ru-RU' : lang === 'es' ? 'es-ES' : lang === 'zh' ? 'zh-CN' : lang === 'de' ? 'de-DE' : 'fr-FR', {
+        lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : lang === 'ru' ? 'ru-RU' : lang === 'es' ? 'es-ES' : lang === 'ca' ? 'ca-ES' : lang === 'zh' ? 'zh-CN' : lang === 'de' ? 'de-DE' : lang === 'ja' ? 'ja-JP' : 'fr-FR', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -416,6 +413,44 @@ export const sendFamilyInviteEmail = async (
                 footer: 'OpenFamily, tu organizador familiar de código abierto. Recibes este correo porque un miembro de OpenFamily invitó esta dirección a unirse a su familia.',
             }),
         };
+    } else if (lang === 'ca') {
+        const text = [
+            `${inviterName} t'ha convidat a unir-te a la seva família a OpenFamily.`,
+            '',
+            'OpenFamily reuneix el calendari familiar, les llistes de la compra, les tasques, els àpats i el pressupost en un sol espai, sense anuncis ni seguiment.',
+            '',
+            `Per acceptar la invitació, obre aquest enllaç i crea un compte o inicia sessió si ja en tens un: ${joinUrl}`,
+            '',
+            `Aquesta invitació caduca el ${expires}. Si no coneixes ${inviterName}, ignora aquest correu.`,
+            '',
+            'Fins aviat,',
+            'L’equip d’OpenFamily',
+        ].join('\n');
+        content = {
+            subject: `${inviterName} t'ha convidat a la seva família a OpenFamily`,
+            text,
+            html: renderEmailHtml({
+                lang: 'ca',
+                subject: `${inviterName} t'ha convidat a la seva família a OpenFamily`,
+                tagline: 'La vida familiar, ben organitzada.',
+                preheader: 'Uneix-te a la teva família a OpenFamily en pocs passos.',
+                greeting: `${name} t'ha convidat`,
+                intro: `${name} t'ha convidat a unir-te al seu espai familiar a OpenFamily: calendari compartit, llistes de la compra, tasques, àpats i pressupost en un sol lloc, sense anuncis ni seguiment.`,
+                cta: { label: 'Uneix-te a la família', url: joinUrl },
+                stepsIntro: 'Com acceptar la invitació:',
+                stepsHtml: [
+                    'Prem el botó Uneix-te a la família de més amunt.',
+                    'Crea un compte o inicia sessió si ja en tens un. S’associarà automàticament a la família.',
+                    'I ja està: les dades familiars compartides apareixeran de seguida.',
+                ],
+                noteText: `Aquesta invitació caduca el ${escapeHtml(expires)}. Si el botó no funciona, copia aquest enllaç al navegador: ${linkHtml}. Si no coneixes ${name}, ignora aquest correu.`,
+                service: { label: 'Adreça del servei', url: originOf(joinUrl), host },
+                supportHtml: `Tens cap pregunta? Escriu a <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#dc4a60;text-decoration:none;font-weight:600;">${escapeHtml(SUPPORT_EMAIL)}</a>.`,
+                signoff: 'Fins aviat,',
+                team: 'L’equip d’OpenFamily',
+                footer: 'OpenFamily, el teu organitzador familiar de codi obert. Has rebut aquest correu perquè un membre d’OpenFamily ha convidat aquesta adreça a unir-se a la seva família.',
+            }),
+        };
     } else if (lang === 'zh') {
         const text = [
             `${inviterName} 邀请您加入 OpenFamily 中的家庭。`,
@@ -490,6 +525,44 @@ export const sendFamilyInviteEmail = async (
                 signoff: 'Bis bald,',
                 team: 'Dein OpenFamily-Team',
                 footer: 'OpenFamily, dein Open-Source-Familienorganizer. Du erhältst diese E-Mail, weil ein OpenFamily-Mitglied diese Adresse eingeladen hat, seiner Familie beizutreten.',
+            }),
+        };
+    } else if (lang === 'ja') {
+        const text = [
+            `${inviterName} さんが OpenFamily の家族に招待しています。`,
+            '',
+            'OpenFamily は、家族のカレンダー、買い物リスト、タスク、献立、予算をひとつの共有スペースにまとめるアプリです。広告もトラッキングもありません。',
+            '',
+            `参加するには、このリンクを開いてアカウントを作成してください（すでにアカウントがある場合はログインしてください）: ${joinUrl}`,
+            '',
+            `この招待の有効期限は ${expires} です。${inviterName} さんに心当たりがない場合は、このメールを無視してください。`,
+            '',
+            'それでは、また。',
+            'OpenFamily チーム',
+        ].join('\n');
+        content = {
+            subject: `${inviterName} さんが OpenFamily の家族に招待しています`,
+            text,
+            html: renderEmailHtml({
+                lang: 'ja',
+                subject: `${inviterName} さんが OpenFamily の家族に招待しています`,
+                tagline: '家族の毎日を、きちんと整える。',
+                preheader: '数ステップで OpenFamily の家族に参加できます。',
+                greeting: `${name} さんからの招待`,
+                intro: `${name} さんが OpenFamily の家族スペースに招待しています。共有カレンダー、買い物リスト、タスク、献立、予算がひとつにまとまっています。広告もトラッキングもありません。`,
+                cta: { label: '家族に参加する', url: joinUrl },
+                stepsIntro: '参加の手順:',
+                stepsHtml: [
+                    '上の「家族に参加する」ボタンを押してください。',
+                    'アカウントを作成してください（すでにある場合はログイン）。家族へは自動で追加されます。',
+                    '以上です。家族で共有しているデータがすぐに表示されます。',
+                ],
+                noteText: `この招待の有効期限は ${escapeHtml(expires)} です。ボタンが動かない場合は、このリンクをブラウザに貼り付けてください: ${linkHtml}。${name} さんに心当たりがない場合は、このメールを無視してください。`,
+                service: { label: 'サービスアドレス', url: originOf(joinUrl), host },
+                supportHtml: `ご不明な点は <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#dc4a60;text-decoration:none;font-weight:600;">${escapeHtml(SUPPORT_EMAIL)}</a> までお問い合わせください。`,
+                signoff: 'それでは、また。',
+                team: 'OpenFamily チーム',
+                footer: 'OpenFamily はオープンソースの家族向けオーガナイザーです。このメールは、OpenFamily のメンバーがこのアドレスを家族に招待したため送信されました。',
             }),
         };
     } else {
@@ -688,6 +761,39 @@ export const sendPasswordResetEmail = async (
                 footer: 'OpenFamily, tu organizador familiar de código abierto. Recibes este correo porque se solicitó restablecer la contraseña de esta cuenta.',
             }),
         };
+    } else if (lang === 'ca') {
+        const greetingName = cleanName ? `Hola ${cleanName}` : 'Hola';
+        const text = [
+            `${greetingName},`,
+            '',
+            `S'ha demanat restablir la contrasenya del teu compte d'OpenFamily (${email}).`,
+            '',
+            `Per triar una contrasenya nova, obre aquest enllaç: ${resetUrl}`,
+            '',
+            'L’enllaç és vàlid durant 60 minuts i només es pot fer servir una vegada. Si no has demanat aquest canvi, ignora aquest correu. La contrasenya no canviarà.',
+            '',
+            'Fins aviat,',
+            'L’equip d’OpenFamily',
+        ].join('\n');
+        content = {
+            subject: 'Restableix la contrasenya d’OpenFamily',
+            text,
+            html: renderEmailHtml({
+                lang: 'ca',
+                subject: 'Restableix la contrasenya d’OpenFamily',
+                tagline: 'La vida familiar, ben organitzada.',
+                preheader: 'Tria una contrasenya nova per al teu compte d’OpenFamily.',
+                greeting: escapeHtml(greetingName),
+                intro: `S'ha demanat restablir la contrasenya del teu compte d'OpenFamily (<span style="font-weight:700;color:#2a2028;">${escapeHtml(email)}</span>). Prem el botó de sota per triar-ne una de nova.`,
+                cta: { label: 'Tria una contrasenya nova', url: resetUrl },
+                noteText: `L’enllaç és vàlid durant 60 minuts i només es pot fer servir una vegada. Si el botó no funciona, copia aquest enllaç al navegador: ${linkHtml}. Si no has demanat aquest canvi, ignora aquest correu. La contrasenya no canviarà.`,
+                service: { label: 'Adreça del servei', url: originOf(resetUrl), host },
+                supportHtml: `Tens cap pregunta? Escriu a <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#dc4a60;text-decoration:none;font-weight:600;">${escapeHtml(SUPPORT_EMAIL)}</a>.`,
+                signoff: 'Fins aviat,',
+                team: 'L’equip d’OpenFamily',
+                footer: 'OpenFamily, el teu organitzador familiar de codi obert. Has rebut aquest correu perquè s’ha demanat restablir la contrasenya d’aquest compte.',
+            }),
+        };
     } else if (lang === 'zh') {
         const greetingName = cleanName ? `您好，${cleanName}` : '您好';
         const text = [
@@ -752,6 +858,39 @@ export const sendPasswordResetEmail = async (
                 signoff: 'Bis bald,',
                 team: 'Dein OpenFamily-Team',
                 footer: 'OpenFamily, dein Open-Source-Familienorganizer. Du erhältst diese E-Mail, weil für dieses Konto das Zurücksetzen des Passworts angefordert wurde.',
+            }),
+        };
+    } else if (lang === 'ja') {
+        const greetingName = cleanName ? `こんにちは、${cleanName} さん` : 'こんにちは';
+        const text = [
+            `${greetingName}、`,
+            '',
+            `OpenFamily アカウント（${email}）のパスワードリセットがリクエストされました。`,
+            '',
+            `新しいパスワードを設定するには、このリンクを開いてください: ${resetUrl}`,
+            '',
+            'リンクの有効期限は60分で、使用できるのは1回だけです。心当たりがない場合は、このメールを無視してください。パスワードは変更されません。',
+            '',
+            'それでは、また。',
+            'OpenFamily チーム',
+        ].join('\n');
+        content = {
+            subject: 'OpenFamily のパスワードリセット',
+            text,
+            html: renderEmailHtml({
+                lang: 'ja',
+                subject: 'OpenFamily のパスワードリセット',
+                tagline: '家族の毎日を、きちんと整える。',
+                preheader: 'OpenFamily アカウントの新しいパスワードを設定してください。',
+                greeting: escapeHtml(greetingName),
+                intro: `OpenFamily アカウント（<span style="font-weight:700;color:#2a2028;">${escapeHtml(email)}</span>）のパスワードリセットがリクエストされました。下のボタンから新しいパスワードを設定してください。`,
+                cta: { label: '新しいパスワードを設定', url: resetUrl },
+                noteText: `リンクの有効期限は60分で、使用できるのは1回だけです。ボタンが動かない場合は、このリンクをブラウザに貼り付けてください: ${linkHtml}。心当たりがない場合は、このメールを無視してください。パスワードは変更されません。`,
+                service: { label: 'サービスアドレス', url: originOf(resetUrl), host },
+                supportHtml: `ご不明な点は <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#dc4a60;text-decoration:none;font-weight:600;">${escapeHtml(SUPPORT_EMAIL)}</a> までお問い合わせください。`,
+                signoff: 'それでは、また。',
+                team: 'OpenFamily チーム',
+                footer: 'OpenFamily はオープンソースの家族向けオーガナイザーです。このメールは、このアカウントのパスワードリセットがリクエストされたため送信されました。',
             }),
         };
     } else {

@@ -22,7 +22,7 @@ type Json = Record<string, unknown>;
 // The member's dashboard layout (mirrors /api/auth/dashboard-prefs). Reset on
 // reload, like everything else. Without this route the fallback below answered
 // an empty array and the dashboard crashed on `prefs.order`.
-let demoDashboardPrefs: Json = { order: ['stats', 'agenda', 'planning', 'quick', 'notes'], hidden: [], agendaView: 'day' };
+let demoDashboardPrefs: Json = { order: ['stats', 'agenda', 'tasks', 'meals', 'shopping', 'birthdays', 'pantry', 'planning', 'quick', 'notes'], hidden: ['quick'], agendaView: 'day' };
 
 const ok = <T,>(data: T) => ({ success: true, data });
 const uid = () =>
@@ -321,7 +321,7 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         return ok({ token: 'demo-token', user: store.user });
     if (path === '/api/auth/currency') { store.user = { ...store.user, currency: body.currency }; return ok({ user: store.user }); }
     if (path === '/api/auth/language') {
-        if (!['fr', 'en', 'pt', 'ru', 'zh', 'es', 'de'].includes(String(body.language))) throw new Error('Invalid language'); // mirrors the server's 400
+        if (!['fr', 'en', 'pt', 'ru', 'zh', 'es', 'ca', 'de', 'ja'].includes(String(body.language))) throw new Error('Invalid language'); // mirrors the server's 400
         store.user = { ...store.user, language: body.language };
         return ok({ user: store.user });
     }
@@ -508,6 +508,39 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         // comparison is correct.
         if (q.start_date) list = list.filter((a) => ((a.end_time as string) || (a.start_time as string)) >= q.start_date);
         if (q.end_date) list = list.filter((a) => (a.start_time as string) <= q.end_date);
+        // Like the server: asked with a range, the list carries the birthdays
+        // that fall in it, worked out from the dates of birth.
+        if (q.start_date && q.end_date) {
+            const from = q.start_date.slice(0, 10);
+            const to = q.end_date.slice(0, 10);
+            const birthdays: Json[] = [];
+            for (const member of store.familyMembers as Json[]) {
+                const born = typeof member.birthdate === 'string' ? member.birthdate.slice(0, 10) : '';
+                if (!born) continue;
+                const birthYear = Number(born.slice(0, 4));
+                for (let year = Math.max(Number(from.slice(0, 4)), birthYear + 1); year <= Number(to.slice(0, 4)); year += 1) {
+                    const day = `${year}-${born.slice(5)}`;
+                    if (day < from || day > to) continue;
+                    birthdays.push({
+                        id: `birthday-${member.id}`,
+                        occurrence_id: `birthday-${member.id}-${year}`,
+                        kind: 'birthday',
+                        title: `${member.name}'s birthday`,
+                        start_time: `${day}T00:00:00`,
+                        end_time: `${day}T23:59:00`,
+                        is_all_day: true,
+                        color: member.color,
+                        family_member_ids: [member.id],
+                        family_members_data: [{ id: member.id, name: member.name, color: member.color }],
+                        reminder_minutes: [],
+                        birthday: { member_id: member.id, name: member.name, age: year - birthYear, birth_date: born },
+                    });
+                }
+            }
+            if (birthdays.length > 0) {
+                list = [...list, ...birthdays].sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+            }
+        }
         return ok(list);
     }
     if (path === '/api/appointments' && method === 'POST') return ok(create('appointments', body));
@@ -540,7 +573,18 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     };
 
     if (path === '/api/planning' && method === 'GET') {
-        return ok((store.planning as Json[]).map(withParticipants));
+        // Like the server: an entry every N weeks is only in the weeks it falls on.
+        const inWeek = (entry: Json): boolean => {
+            const weeks = Number(entry.repeat_weeks) || 1;
+            if (!q.week_start || entry.specific_date || weeks <= 1 || typeof entry.repeat_from !== 'string') return true;
+            const start = new Date(`${q.week_start.slice(0, 10)}T00:00:00Z`);
+            const day = new Date(start.getTime() + ((Number(entry.day_of_week) - (start.getUTCDay() || 7) + 7) % 7) * 86400000);
+            const from = new Date(`${entry.repeat_from.slice(0, 10)}T00:00:00Z`);
+            from.setUTCDate(from.getUTCDate() + ((Number(entry.day_of_week) - (from.getUTCDay() || 7) + 7) % 7));
+            const days = Math.round((day.getTime() - from.getTime()) / 86400000);
+            return days >= 0 && days % (7 * weeks) === 0;
+        };
+        return ok((store.planning as Json[]).filter(inWeek).map(withParticipants));
     }
     if (path === '/api/planning' && method === 'POST') {
         return ok(withParticipants(create('planning', body)));
@@ -756,6 +800,8 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     if (path === '/api/integrations/test') return { success: true, message: 'Connection successful (demo).' };
     if (path === '/api/integrations' && method === 'POST') return ok(create('integrations', { display_name: body.type, base_url: body.base_url, status: 'connected', last_synced_at: new Date().toISOString(), last_error: null, ...body }));
     if (seg[1] === 'integrations' && seg[3] === 'sync') return ok({});
+    if (path === '/api/integrations/immich/albums') return ok({ albums: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Holidays', count: 42 }, { id: '22222222-2222-4222-8222-222222222222', name: 'Family', count: 128 }], source: 'all', albumIds: [] });
+    if (path === '/api/integrations/immich/photos' && method === 'PUT') return ok({ source: body.source ?? 'all', albumIds: body.albumIds ?? [] });
     if (seg[1] === 'integrations' && seg.length === 3 && method === 'DELETE') { remove('integrations', seg[2]); return ok({}); }
 
     // ── Invites (read-only-ish in demo) ─────────────────────────────────────────
@@ -808,6 +854,30 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     if (seg[1] === 'notes' && seg.length === 3) {
         if (method === 'PUT') return ok(update('notes', seg[2], body));
         if (method === 'DELETE') { remove('notes', seg[2]); return ok({}); }
+    }
+
+    // ── Pantry ──────────────────────────────────────────────────────────────────
+    if (path === '/api/pantry' && method === 'GET') {
+        // Like the server: what is good for the shortest time first, no date last.
+        return ok([...(store.pantry as Json[])].sort((a, b) =>
+            String(a.expires_on ?? '9999').localeCompare(String(b.expires_on ?? '9999')) || String(a.name).localeCompare(String(b.name))));
+    }
+    if (path === '/api/pantry' && method === 'POST') {
+        return ok(create('pantry', {
+            name: String(body.name || '').trim(),
+            quantity: body.quantity === null || body.quantity === undefined || body.quantity === '' ? null : String(body.quantity),
+            unit: body.unit || null,
+            location: body.location || 'cupboard',
+            expires_on: body.expires_on || null,
+            barcode: body.barcode || null,
+            notes: null,
+        }));
+    }
+    // The demo has no server to ask Open Food Facts: a barcode stays unknown.
+    if (seg[1] === 'pantry' && seg[2] === 'lookup') throw new Error('unknown_barcode');
+    if (seg[1] === 'pantry' && seg.length === 3) {
+        if (method === 'PUT') return ok(update('pantry', seg[2], 'quantity' in body && body.quantity !== null ? { ...body, quantity: String(body.quantity) } : body));
+        if (method === 'DELETE') { remove('pantry', seg[2]); return ok({}); }
     }
 
     // ── Notifications ───────────────────────────────────────────────────────────

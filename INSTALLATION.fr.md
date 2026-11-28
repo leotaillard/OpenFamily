@@ -1,10 +1,11 @@
 # Installer OpenFamily sur un serveur
 
-*[English version](INSTALLATION.md)*
+*[English version](INSTALLATION.md) · [日本語版](INSTALLATION.ja.md)*
 
 Ce guide va d'un serveur vide à OpenFamily en service pour votre famille, joignable depuis vos téléphones et tenu à jour. Il suppose un serveur Linux (un VPS, un mini-PC, un NAS qui fait tourner Docker, un Raspberry Pi 4/5 ou un conteneur Proxmox) et un terminal. Node.js n'est pas nécessaire sur le serveur : tout tourne dans Docker.
 
 - [Choisir sa méthode](#choisir-sa-méthode)
+- [La voie rapide, en un seul conteneur](#la-voie-rapide-en-un-seul-conteneur)
 - [1. Installer Docker](#1-installer-docker)
 - [2. Récupérer OpenFamily](#2-récupérer-openfamily)
 - [3. Le configurer](#3-le-configurer)
@@ -22,9 +23,71 @@ Ce guide va d'un serveur vide à OpenFamily en service pour votre famille, joign
 |---|---|
 | Un PC Windows allumé en permanence | L'[installateur Windows](https://github.com/NexaFlowFrance/OpenFamily/releases/latest/download/OpenFamily-Setup.exe). Pas de Docker, rien à configurer. |
 | Un hôte Proxmox | Le [script Proxmox](#proxmox) : il crée le conteneur, installe Docker et configure tout. |
-| N'importe quel serveur Linux avec Docker | Ce guide, dès l'étape 1. |
+| Home Assistant, Umbrel, CasaOS, Runtipi, Unraid ou TrueNAS | Le catalogue d'applications du système : voir [la liste](README.fr.md#-depuis-le-catalogue-dapplications-de-votre-serveur). |
+| N'importe quelle machine avec Docker : un serveur, un NAS, un Raspberry Pi | [Un seul conteneur](#la-voie-rapide-en-un-seul-conteneur) : une commande, rien à configurer. |
+| Un serveur où vous voulez PostgreSQL, l'API et le serveur web dans des conteneurs séparés, ou construire depuis les sources | Docker Compose : ce guide, dès l'étape 1. |
 
-**Ressources :** 1 cœur et 1 Go de RAM suffisent pour une famille ; 2 Go sont confortables pendant la construction des images. Comptez 3 Go de disque pour les images Docker et quelques centaines de Mo pour la base. amd64 et arm64 (Raspberry Pi) sont pris en charge.
+**Ressources :** 1 cœur et 1 Go de RAM suffisent pour une famille ; 2 Go sont confortables pendant la construction des images. L'image unique prend environ 500 Mo de disque ; comptez 3 Go pour construire les images vous-même, et quelques centaines de Mo pour la base. amd64 et arm64 (Raspberry Pi) sont pris en charge.
+
+## La voie rapide, en un seul conteneur
+
+Une seule image contient l'interface web, l'API et PostgreSQL. Elle n'a pas besoin de fichier `.env` : les secrets sont créés au premier démarrage et rangés avec les données. Si Docker n'est pas encore installé, faites d'abord l'[étape 1](#1-installer-docker).
+
+```bash
+docker run -d --name openfamily --restart unless-stopped \
+  -p 3000:3000 -v openfamily:/data \
+  ghcr.io/nexaflowfrance/openfamily:latest
+```
+
+OpenFamily répond sur `http://<adresse-du-serveur>:3000` une dizaine de secondes plus tard, un peu plus la première fois sur un Raspberry Pi, le temps de créer la base. L'application Android se connecte à la même adresse. Continuez ensuite avec [5. Créer votre famille](#5-créer-votre-famille) et [6. Y accéder hors de chez vous, en HTTPS](#6-y-accéder-hors-de-chez-vous-en-https) : les deux s'appliquent tels quels.
+
+Vous préférez un fichier compose ? [`docker/all-in-one/docker-compose.yml`](docker/all-in-one/docker-compose.yml) démarre le même conteneur : téléchargez-le, puis lancez `docker compose up -d` à côté.
+
+**Ce qu'il faut garder.** Tout est dans `/data` : la base de données, et `openfamily.env`, les secrets créés au premier démarrage (la clé qui signe les sessions et chiffre les mots de passe d'intégrations enregistrés, le mot de passe de la base, les clés des notifications push). Utilisez un volume Docker comme ci-dessus, ou un dossier d'un disque Linux (`-v /srv/openfamily:/data`). Un dossier Windows ou un partage SMB ne convient pas : PostgreSQL a besoin d'un système de fichiers qui conserve les permissions Unix.
+
+**Réglages.** Aucun n'est obligatoire. Chaque variable facultative de l'[étape 3](#3-le-configurer) peut être donnée avec `-e`, ou toutes ensemble dans un fichier avec `--env-file` :
+
+```bash
+docker run -d --name openfamily --restart unless-stopped \
+  -p 3000:3000 -v openfamily:/data \
+  -e REGISTRATION_ENABLED=false \
+  -e SMTP_HOST=smtp.example.com -e MAIL_FROM="OpenFamily <famille@example.com>" \
+  ghcr.io/nexaflowfrance/openfamily:latest
+```
+
+- Un `JWT_SECRET` ou une paire de clés `VAPID_*` donnés ainsi l'emportent sur ceux du volume. C'est la façon de reprendre les secrets d'une installation existante.
+- Les réglages de la base et `SERVER_PORT` appartiennent à l'image. Pour un autre port, changez la partie gauche de `-p` (`-p 8080:3000`).
+- `TZ` est facultatif : une nouvelle famille prend le fuseau horaire du navigateur qui la crée, et un parent peut le changer dans les Paramètres.
+- Pour joindre un service qui tourne sur la même machine, comme Ollama, ajoutez `--add-host host.docker.internal:host-gateway` et donnez `http://host.docker.internal:11434` comme adresse.
+
+**Mettre à jour.** Sauvegardez d'abord. Récupérez la nouvelle image et remplacez le conteneur : les données restent dans le volume, et les changements de base de données s'appliquent tout seuls au démarrage.
+
+```bash
+docker pull ghcr.io/nexaflowfrance/openfamily:latest
+docker stop openfamily && docker rm openfamily
+docker run -d --name openfamily ...   # la même commande que la première fois
+```
+
+Pour rester sur une version de votre choix, mettez son numéro à la place de `latest`, par exemple `ghcr.io/nexaflowfrance/openfamily:2.3.0`.
+
+**Sauvegarder et restaurer.** Deux fichiers contiennent tout :
+
+```bash
+docker exec openfamily pg_dump -U openfamily -d openfamily -Fc > openfamily-$(date +%F).dump
+docker exec openfamily cat /data/openfamily.env > openfamily-secrets.env
+```
+
+Gardez-les ensemble, ailleurs que sur le serveur. Pour restaurer dans une installation neuve, démarrez le conteneur comme ci-dessus, puis :
+
+```bash
+docker exec -i openfamily pg_restore -U openfamily -d openfamily --clean --if-exists --no-owner < openfamily-2026-11-16.dump
+docker cp openfamily-secrets.env openfamily:/data/openfamily.env
+docker restart openfamily
+```
+
+Sans le fichier des secrets, les comptes et les données sont bien là, mais les mots de passe d'intégrations et les adresses d'agendas suivis enregistrés ne peuvent plus être lus, et chaque téléphone doit autoriser de nouveau les notifications.
+
+**Venir de l'installation Docker Compose, ou y revenir.** Les deux utilisent PostgreSQL 16 : une copie faite d'un côté se restaure de l'autre. Faites-la avec la commande de l'[étape 8](#8-sauvegarder-et-restaurer), restaurez-la avec la ligne `pg_restore` ci-dessus, et donnez au nouveau conteneur le `JWT_SECRET` et les clés `VAPID_*` de votre `.env` avec `-e`.
 
 ## 1. Installer Docker
 
@@ -57,7 +120,7 @@ Changez ces valeurs. Le serveur refuse de démarrer si `JWT_SECRET` est absent, 
 |---|---|---|
 | `POSTGRES_PASSWORD` | Un mot de passe solide pour la base | `openssl rand -hex 24` |
 | `JWT_SECRET` | Un secret aléatoire de 32 caractères ou plus | `openssl rand -hex 32` |
-| `TZ` | Le fuseau horaire de la famille, par exemple `Europe/Paris`, `America/Montreal` | Les rappels et les agendas importés s'en servent |
+| `TZ` | Le fuseau horaire du serveur, par exemple `Europe/Paris`, `America/Montreal` | Sert aux rappels et aux agendas tant qu'un parent n'a pas choisi celui de la famille dans les Paramètres |
 | `NODE_ENV` | `production` | |
 
 Facultatif, mais utile :
@@ -67,6 +130,7 @@ Facultatif, mais utile :
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifications push (rappels, activité de la famille). Générez les clés avec `docker run --rm node:26-alpine npx -y web-push generate-vapid-keys` ; `VAPID_SUBJECT` vaut `mailto:` suivi de votre e-mail. Le push demande aussi le HTTPS (étape 6). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | E-mails d'invitation et de réinitialisation du mot de passe. Sans eux, les invitations marchent quand même en partageant leur lien. |
 | `REGISTRATION_ENABLED` | `false` ferme les inscriptions : seules les personnes que vous invitez peuvent créer un compte (voir l'étape 5). |
+| `INTEGRATIONS_BLOCK_PRIVATE_IPS` | `true` fait refuser au serveur les appels vers les adresses privées (`192.168.x.x`, `10.x`, `localhost`) pour les intégrations, le fournisseur d'IA et les webhooks. À laisser désactivé à la maison, où Home Assistant ou Ollama sont sur votre réseau ; à activer sur un serveur ouvert à d'autres que votre famille. |
 | `OIDC_*`, `PASSWORD_LOGIN_ENABLED` | Connexion par votre propre fournisseur d'identité (Authentik, Keycloak...) : voir [Connexion unique](#connexion-unique-sso). |
 
 Laissez **vides**, sauf besoin précis : `VITE_API_URL`, `VITE_WS_URL` (l'application parle à sa propre adresse et transmet elle-même `/api`), `CORS_ORIGINS` (seulement pour une application web servie depuis un autre domaine), `APP_PUBLIC_URL` (seulement si les liens des e-mails montrent une mauvaise adresse derrière votre proxy, ou pour la connexion unique).
@@ -78,9 +142,9 @@ Laissez **vides**, sauf besoin précis : `VITE_API_URL`, `VITE_WS_URL` (l'applic
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:1.9.0
+    image: ghcr.io/nexaflowfrance/openfamily-server:2.3.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:1.9.0
+    image: ghcr.io/nexaflowfrance/openfamily-client:2.3.0
 ```
 
 ```bash
@@ -195,6 +259,8 @@ Vos proches peuvent se connecter avec un fournisseur OpenID Connect que vous uti
    | `OIDC_PROVIDER_NAME` | Le libellé du bouton, par exemple `Authentik` |
 
 3. Lancez `docker compose up -d` et ouvrez la page de connexion : elle propose **Continuer avec ...**. Sinon, le journal du serveur contient une ligne `auth.oidc_disabled` qui indique ce qui manque.
+
+**Dans l'application Android.** Le même bouton s'y trouve. Il ouvre le fournisseur dans le navigateur du téléphone, et le téléphone revient dans l'application une fois connecté. Il n'y a rien de plus à déclarer chez le fournisseur : l'URI de redirection reste celle indiquée plus haut. Il faut un serveur et une application tous deux plus récents que la 2.2.0.
 
 Le serveur doit joindre le fournisseur en HTTPS. Gardez le secret du client uniquement dans `.env` ; pour le changer, créez le nouveau chez le fournisseur, mettez `.env` à jour, lancez `docker compose up -d`, puis révoquez l'ancien.
 

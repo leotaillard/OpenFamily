@@ -16,7 +16,7 @@ import {
 import ChartCard from '../components/app/ChartCard';
 import { format, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
-import { dateLocale, intlLocale } from '../i18n/format';
+import { dateLocale, intlLocale, datePattern } from '../i18n/format';
 import { useCategories } from '../hooks/useCategories';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -538,7 +538,10 @@ const Budget: React.FC = () => {
     const forecastPositive = (forecast?.forecastBalance ?? 0) >= 0;
 
     return (
-        <div className="max-w-2xl mx-auto pb-24">
+        // One column on a phone. On a wide screen the sections are set in two
+        // columns and the page takes the room it is given, instead of a narrow
+        // strip down the middle.
+        <div className="mx-auto max-w-2xl pb-24 xl:max-w-6xl">
 
             {/* Navigation mois */}
             <div className="flex items-center justify-between px-4 py-3 sticky top-0 bg-background/80 backdrop-blur-md z-10 border-b border-border">
@@ -549,7 +552,7 @@ const Budget: React.FC = () => {
                     <ChevronLeft className="w-5 h-5" />
                 </button>
                 <span className="text-lg font-semibold capitalize">
-                    {format(new Date(currentYear, currentMonth - 1), 'MMMM yyyy', { locale: dateLocale() })}
+                    {format(new Date(currentYear, currentMonth - 1), datePattern('MMMM yyyy'), { locale: dateLocale() })}
                 </span>
                 <button
                     onClick={() => navigateMonth(1)}
@@ -561,11 +564,11 @@ const Budget: React.FC = () => {
 
             {/* Budget view switch: classic, analytics, kakeibo */}
             <div className="px-4 pt-4">
-                <div className="flex gap-1 rounded-input border border-border bg-surface-2 p-1">
+                <div className="flex flex-wrap gap-1 rounded-input border border-border bg-surface-2 p-1">
                     <button
                         type="button"
                         onClick={() => switchMode('classic')}
-                        className={`flex-1 rounded-input px-3 py-1.5 text-sm font-medium transition ${
+                        className={`flex-1 whitespace-nowrap rounded-input px-3 py-1.5 text-sm font-medium transition ${
                             mode === 'classic' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                         }`}
                     >
@@ -574,7 +577,7 @@ const Budget: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => switchMode('analytics')}
-                        className={`flex-1 rounded-input px-3 py-1.5 text-sm font-medium transition ${
+                        className={`flex-1 whitespace-nowrap rounded-input px-3 py-1.5 text-sm font-medium transition ${
                             mode === 'analytics' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                         }`}
                     >
@@ -583,7 +586,7 @@ const Budget: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => switchMode('kakeibo')}
-                        className={`flex-1 rounded-input px-3 py-1.5 text-sm font-medium transition ${
+                        className={`flex-1 whitespace-nowrap rounded-input px-3 py-1.5 text-sm font-medium transition ${
                             mode === 'kakeibo' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                         }`}
                     >
@@ -593,7 +596,7 @@ const Budget: React.FC = () => {
             </div>
 
             {mode === 'kakeibo' && (
-                <div className="px-4 pt-3">
+                <div className="px-4 pt-3 xl:mx-auto xl:max-w-3xl">
                     <KakeiboView
                         month={currentMonth}
                         year={currentYear}
@@ -619,11 +622,11 @@ const Budget: React.FC = () => {
             )}
 
             {mode === 'analytics' && (
-                <div className="px-4 pt-4 space-y-3">
+                <div className="px-4 pt-4 [&>*]:mb-3 [&>*]:break-inside-avoid xl:columns-2 xl:gap-6">
                             {/* Répartition par catégorie */}
                             <ChartCard
                                 title={t('budget:charts.expensesByCategory')}
-                                subtitle={format(new Date(currentYear, currentMonth - 1), 'MMMM yyyy', { locale: dateLocale() })}
+                                subtitle={format(new Date(currentYear, currentMonth - 1), datePattern('MMMM yyyy'), { locale: dateLocale() })}
                             >
                                 {stats && stats.byCategory.length > 0 ? (
                                     <ResponsiveContainer width="100%" height={240}>
@@ -674,9 +677,9 @@ const Budget: React.FC = () => {
                                 action={canEdit ? (
                                     <button
                                         onClick={() => openLimitSheet()}
-                                        className="flex items-center gap-1 text-sm font-medium text-primary active:scale-95 transition-transform"
+                                        className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-primary transition-transform active:scale-95"
                                     >
-                                        <Plus className="w-4 h-4" /> {t('budget:limits.define')}
+                                        <Plus className="h-4 w-4 shrink-0" /> {t('budget:limits.define')}
                                     </button>
                                 ) : undefined}
                             >
@@ -719,7 +722,7 @@ const Budget: React.FC = () => {
                 </div>
             )}
 
-            <div className="px-4 pt-4 space-y-3" style={{ display: mode === 'classic' ? undefined : 'none' }}>
+            <div className="px-4 pt-4 [&>*]:mb-3 [&>*]:break-inside-avoid xl:columns-2 xl:gap-6" style={{ display: mode === 'classic' ? undefined : 'none' }}>
 
                 {/* Bannière lecture seule (enfant) */}
                 {!canEdit && (
@@ -1214,21 +1217,22 @@ const EntryRow: React.FC<{
     const categoryLabel = (v: string) => t(`categories.${v}`, { defaultValue: v });
     // parseISO treats date-only strings ("yyyy-MM-dd") as local midnight,
     // avoiding the previous-day shift that new Date() (UTC midnight) causes.
-    const dateStr = format(parseISO(entry.date), 'dd MMM', { locale: dateLocale() });
+    const dateStr = format(parseISO(entry.date), datePattern('dd MMM'), { locale: dateLocale() });
     return (
         <div className="flex items-center gap-3 bg-surface-1 border border-border rounded-card p-3.5 shadow-sm">
             <div className="flex-1 min-w-0">
                 <p className="font-medium text-base truncate">
                     {entry.description || categoryLabel(entry.category)}
                 </p>
-                <div className="flex items-center gap-2 mt-0.5">
+                {/* On a narrow phone the date goes under the category, both whole. */}
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
                     {entry.description && (
                         <>
-                            <span className="text-xs text-muted-foreground">{categoryLabel(entry.category)}</span>
+                            <span className="whitespace-nowrap text-xs text-muted-foreground">{categoryLabel(entry.category)}</span>
                             <span className="text-xs text-muted-foreground">·</span>
                         </>
                     )}
-                    <span className="text-xs text-muted-foreground">{dateStr}</span>
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">{dateStr}</span>
                 </div>
             </div>
             <span className={`text-base font-bold flex-shrink-0 ${entry.is_expense ? 'text-danger' : 'text-success'}`}>

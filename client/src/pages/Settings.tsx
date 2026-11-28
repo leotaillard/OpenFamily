@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { Download, Upload, CheckCircle, AlertCircle, Loader2, Bell, BellOff, Globe, Languages, Camera, Trash2, MonitorPlay, Sparkles, LayoutGrid, Server, Tags, ArrowUp, ArrowDown, Plus, Heart, Star } from 'lucide-react';
 import { Card, CardContent, Button, Input, Select } from '../components/ui';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import RegionalPreferences from '../components/app/RegionalPreferences';
 import SignInCard from '../components/app/SignInCard';
+import DisplayLinksCard from '../components/app/DisplayLinksCard';
+import AppearanceCard from '../components/app/AppearanceCard';
+import ApiTokensCard from '../components/app/ApiTokensCard';
+import TimeZoneCard from '../components/app/TimeZoneCard';
+import WebhooksCard from '../components/app/WebhooksCard';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAuth } from '../contexts/AuthContext';
 import { isNative, getServerUrl, clearServerUrl } from '../lib/serverConfig';
@@ -97,7 +102,7 @@ const AiAssistantCard: React.FC<{ isParent: boolean }> = ({ isParent }) => {
     const [saveError, setSaveError] = useState('');
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [testing, setTesting] = useState(false);
-    const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+    const [testResult, setTestResult] = useState<{ success: boolean; message: string; detail?: string } | null>(null);
 
     useEffect(() => {
         const load = async () => {
@@ -166,15 +171,19 @@ const AiAssistantCard: React.FC<{ isParent: boolean }> = ({ isParent }) => {
         setTestResult(null);
         setSaveSuccess(false);
         try {
-            const response = await api.post<{ success: boolean; message?: string }>('/api/ai/test', {
+            const response = await api.post<{ success: boolean; message?: string; elapsed_ms?: number }>('/api/ai/test', {
                 provider,
                 base_url: provider === 'anthropic' || provider === 'gemini' ? undefined : baseUrl.trim() || undefined,
                 api_key: apiKey.trim() || undefined,
                 model: model.trim() || undefined,
             });
-            setTestResult({ success: Boolean(response.success), message: t('ai:settings.testSuccess') });
+            // How long the model took says a lot about the setup: a first call that
+            // loads the model can take a minute, the next ones a second.
+            const seconds = typeof response.elapsed_ms === 'number' ? ` (${(response.elapsed_ms / 1000).toFixed(1)} s)` : '';
+            setTestResult({ success: Boolean(response.success), message: t('ai:settings.testSuccess') + seconds });
         } catch (err) {
-            setTestResult({ success: false, message: aiError(err) });
+            // The provider's own words (an Ollama error, a model list...) are the useful part.
+            setTestResult({ success: false, message: aiError(err), detail: err instanceof ApiError ? err.detail : undefined });
         } finally {
             setTesting(false);
         }
@@ -325,6 +334,11 @@ const AiAssistantCard: React.FC<{ isParent: boolean }> = ({ isParent }) => {
                                         {testResult.message}
                                     </p>
                                 )}
+                                {testResult?.detail && (
+                                    <p className="break-words rounded-input border border-border bg-surface-2 px-3 py-2 font-mono text-micro text-foreground">
+                                        {testResult.detail}
+                                    </p>
+                                )}
 
                                 {isParent && (
                                     <div className="flex flex-wrap gap-2">
@@ -367,6 +381,7 @@ const MODULE_DEFINITIONS: { key: string; labelKey: string; descKey: string }[] =
     { key: 'rewards', labelKey: 'nav:items.rewards', descKey: 'settings:modules.descriptions.rewards' },
     { key: 'meals', labelKey: 'nav:items.meals', descKey: 'settings:modules.descriptions.meals' },
     { key: 'recipes', labelKey: 'nav:items.recipes', descKey: 'settings:modules.descriptions.recipes' },
+    { key: 'pantry', labelKey: 'nav:items.pantry', descKey: 'settings:modules.descriptions.pantry' },
     { key: 'planning', labelKey: 'nav:items.planning', descKey: 'settings:modules.descriptions.planning' },
     { key: 'integrations', labelKey: 'nav:items.integrations', descKey: 'settings:modules.descriptions.integrations' },
     { key: 'kiosk', labelKey: 'settings:modules.names.kiosk', descKey: 'settings:modules.descriptions.kiosk' },
@@ -574,13 +589,13 @@ const CategoriesCard: React.FC<{ isParent: boolean }> = ({ isParent }) => {
                             </p>
                         )}
 
-                        <div className="mt-4 flex gap-1 rounded-input border border-border bg-surface-2 p-1">
+                        <div className="mt-4 flex flex-wrap gap-1 rounded-input border border-border bg-surface-2 p-1">
                             {CATEGORY_MODULES.map((key) => (
                                 <button
                                     key={key}
                                     type="button"
                                     onClick={() => setModule(key)}
-                                    className={`flex-1 rounded-input px-2 py-1.5 text-caption font-medium transition ${
+                                    className={`flex-1 whitespace-nowrap rounded-input px-2 py-1.5 text-caption font-medium transition ${
                                         module === key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                                     }`}
                                 >
@@ -591,22 +606,23 @@ const CategoriesCard: React.FC<{ isParent: boolean }> = ({ isParent }) => {
 
                         <div className="mt-3 space-y-2">
                             {rows.map((row, index) => (
-                                <div key={`${row.original ?? 'new'}-${index}`} className="flex items-center gap-2">
+                                <div key={`${row.original ?? 'new'}-${index}`} className="flex items-center gap-0.5 sm:gap-2">
+                                    {/* On a phone the three buttons tighten so the name stays readable. */}
                                     <Input
                                         value={row.value}
                                         disabled={!isParent || saving}
                                         onChange={(e) => setRows((prev) => prev.map((r, i) => (i === index ? { ...r, value: e.target.value, touched: true } : r)))}
-                                        className="flex-1"
+                                        className="px-2 sm:px-3"
                                     />
-                                    <Button type="button" variant="ghost" size="sm" disabled={!isParent || saving || index === 0}
+                                    <Button type="button" variant="ghost" size="sm" className="px-2 sm:px-4" disabled={!isParent || saving || index === 0}
                                         onClick={() => move(index, -1)} aria-label={t('categories:moveUp')}>
                                         <ArrowUp className="h-4 w-4" />
                                     </Button>
-                                    <Button type="button" variant="ghost" size="sm" disabled={!isParent || saving || index === rows.length - 1}
+                                    <Button type="button" variant="ghost" size="sm" className="px-2 sm:px-4" disabled={!isParent || saving || index === rows.length - 1}
                                         onClick={() => move(index, 1)} aria-label={t('categories:moveDown')}>
                                         <ArrowDown className="h-4 w-4" />
                                     </Button>
-                                    <Button type="button" variant="ghost" size="sm" disabled={!isParent || saving || rows.length <= 1}
+                                    <Button type="button" variant="ghost" size="sm" className="px-2 sm:px-4" disabled={!isParent || saving || rows.length <= 1}
                                         onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))} aria-label={t('categories:remove')}>
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                     </Button>
@@ -624,9 +640,10 @@ const CategoriesCard: React.FC<{ isParent: boolean }> = ({ isParent }) => {
                                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addRow(); } }}
                                     className="flex-1"
                                 />
-                                <Button type="button" variant="secondary" size="sm" disabled={saving || !newName.trim()} onClick={addRow}>
+                                {/* On a phone the button is its icon, so the field keeps its width. */}
+                                <Button type="button" variant="secondary" size="sm" className="px-3 sm:px-4" disabled={saving || !newName.trim()} onClick={addRow} aria-label={t('categories:add')}>
                                     <Plus className="h-4 w-4" />
-                                    {t('categories:add')}
+                                    <span className="hidden sm:inline">{t('categories:add')}</span>
                                 </Button>
                             </div>
                         )}
@@ -834,11 +851,16 @@ const Settings: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6">
-            <div>
+        // One column of cards on a phone or a laptop; two on a wide screen,
+        // where a single column would stretch each card across the room.
+        <div className="[&>*]:mb-6 [&>*]:break-inside-avoid 2xl:columns-2 2xl:gap-6">
+            <div className="[column-span:all]">
                 <h2 className="text-title font-bold text-foreground">{t('settings:title')}</h2>
                 <p className="text-caption text-muted-foreground">{t('settings:subtitle')}</p>
             </div>
+
+            {/* Theme and navigation, for this device */}
+            <AppearanceCard />
 
             {/* Language */}
             <Card>
@@ -858,6 +880,10 @@ const Settings: React.FC = () => {
 
             {/* First day of the week */}
             <RegionalPreferences />
+
+            {/* The family's time zone: one for everyone, chosen by a parent.
+                The demo has no server whose zone could differ. */}
+            {isParent && !import.meta.env.VITE_DEMO && <TimeZoneCard />}
 
             {/* Server (native app only) */}
             {isNative() && (
@@ -907,6 +933,18 @@ const Settings: React.FC = () => {
                     </div>
                 </CardContent>
             </Card>
+
+            {/* Display links: the same day, for a screen that cannot sign in.
+                Parents only; the demo has no server to render the page. */}
+            {isParent && !import.meta.env.VITE_DEMO && <DisplayLinksCard />}
+
+            {/* API tokens: for another program to read or add to the family's
+                data. Parents only; the demo has no server to call. */}
+            {isParent && !import.meta.env.VITE_DEMO && <ApiTokensCard />}
+
+            {/* Webhooks: the other direction, OpenFamily calling another program
+                when something changes. Parents only; nothing to call from the demo. */}
+            {isParent && !import.meta.env.VITE_DEMO && <WebhooksCard />}
 
             {/* Profile photo */}
             <Card>

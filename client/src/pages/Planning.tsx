@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { addDays, addWeeks, format, startOfWeek, subWeeks } from 'date-fns';
 import { useTranslation } from 'react-i18next';
-import { dateLocale, formatTime, offsetForIsoWeekday, orderIsoWeekdays, weekStartsOn } from '../i18n/format';
+import { dateLocale, formatTime, offsetForIsoWeekday, orderIsoWeekdays, weekStartsOn, datePattern } from '../i18n/format';
 import { api } from '../lib/api';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { Button, Card, CardContent, CardHeader, CardTitle, Dialog, Input, Select, Textarea } from '../components/ui';
@@ -56,6 +56,9 @@ interface PlanningEntry {
     start_time: string;
     end_time: string;
     specific_date?: string | null;
+    /** Every N weeks (1: every week), counted from repeat_from. */
+    repeat_weeks?: number;
+    repeat_from?: string | null;
     location?: string;
     notes?: string;
 }
@@ -69,6 +72,7 @@ interface WeekAppointment {
     end_time?: string | null;
     location?: string | null;
     family_member_ids?: string[];
+    is_all_day?: boolean;
 }
 
 interface PlanningBulkResult {
@@ -120,6 +124,7 @@ const Planning: React.FC = () => {
     const [selectedDays, setSelectedDays] = useState<number[]>([1]);
     const [replaceConflicts, setReplaceConflicts] = useState(false);
     const [thisWeekOnly, setThisWeekOnly] = useState(false);
+    const [repeatWeeks, setRepeatWeeks] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -268,6 +273,7 @@ const Planning: React.FC = () => {
         setSelectedDays([dayOfWeek]);
         setReplaceConflicts(false);
         setThisWeekOnly(false);
+        setRepeatWeeks(1);
         const first = familyMembers[0];
         setFormData({
             family_member_ids: first ? [first.id] : [],
@@ -293,6 +299,7 @@ const Planning: React.FC = () => {
         setNotice('');
         setReplaceConflicts(false);
         setThisWeekOnly(Boolean(entry.specific_date));
+        setRepeatWeeks(entry.repeat_weeks && entry.repeat_weeks > 1 ? entry.repeat_weeks : 1);
         setEditingEntry(entry);
         setSelectedDays([entry.day_of_week]);
         setFormData({
@@ -389,8 +396,19 @@ const Planning: React.FC = () => {
             return;
         }
 
+        // Every N weeks counts from the week shown; an entry already on that
+        // rhythm keeps the week it started on.
+        const everyWeeks = thisWeekOnly ? 1 : repeatWeeks;
+        const repeatFrom = everyWeeks > 1
+            ? (editingEntry?.repeat_from && editingEntry.repeat_weeks === everyWeeks
+                ? editingEntry.repeat_from
+                : format(weekStart, 'yyyy-MM-dd'))
+            : null;
+
         const basePayload = {
             family_member_ids: formData.family_member_ids,
+            repeat_weeks: everyWeeks,
+            repeat_from: repeatFrom,
             // Also sent on its own because the Android app updates from the store
             // while the server it points at updates on its owner's schedule. A
             // server that predates participants reads only this field and records
@@ -550,7 +568,7 @@ const Planning: React.FC = () => {
     }
 
     return (
-        <div className="mx-auto max-w-[1200px] space-y-6">
+        <div className="space-y-6">
             {error ? (
                 <div className="rounded-input border border-danger/30 bg-danger/10 px-4 py-3 text-caption text-danger">
                     {error}
@@ -583,7 +601,9 @@ const Planning: React.FC = () => {
             </div>
 
             <Card>
-                <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-end md:justify-between">
+                {/* The week on one side, the two filters on the other; when both
+                    do not fit on a line, the filters go below at full width. */}
+                <CardContent className="flex flex-wrap items-end justify-between gap-4 p-4">
                     <div className="flex flex-wrap items-center gap-2">
                         <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(subWeeks(weekAnchor, 1))}>
                             <ChevronLeft className="h-4 w-4" />
@@ -594,12 +614,12 @@ const Planning: React.FC = () => {
                         <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(addWeeks(weekAnchor, 1))}>
                             <ChevronRight className="h-4 w-4" />
                         </Button>
-                        <span className="ml-2 text-caption text-muted-foreground">
-                            {format(weekStart, 'dd MMM', { locale: dateLocale() })} - {format(addDays(weekStart, 6), 'dd MMM yyyy', { locale: dateLocale() })}
+                        <span className="ml-2 whitespace-nowrap text-caption text-muted-foreground">
+                            {format(weekStart, datePattern('dd MMM'), { locale: dateLocale() })} - {format(addDays(weekStart, 6), datePattern('dd MMM yyyy'), { locale: dateLocale() })}
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:min-w-[24rem] sm:flex-1 sm:grid-cols-2 lg:max-w-lg">
                         <Select
                             value={selectedMemberId}
                             onValueChange={setSelectedMemberId}
@@ -623,9 +643,11 @@ const Planning: React.FC = () => {
                 </CardContent>
             </Card>
 
-            {/* Seven side-by-side days need about 1500px; below that the week
-                wraps so times and titles stay readable. */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-7">
+            {/* As many days side by side as the page has room for, each at
+                least wide enough for a time, a title and its buttons: seven on a
+                wide screen, and the week wraps below that instead of squeezing
+                its cards until their text is cut. */}
+            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr))' }}>
                 {orderedDays.map((day, index) => {
                     const dateForHeader = addDays(weekStart, index);
                     const dayEntries = visibleEntries.filter((entry) => entry.day_of_week === day.value);
@@ -640,7 +662,7 @@ const Planning: React.FC = () => {
                                     <div>
                                         <CardTitle className="text-caption">{day.label}</CardTitle>
                                         <p className="text-micro text-muted-foreground">
-                                            {format(dateForHeader, 'dd/MM', { locale: dateLocale() })}
+                                            {format(dateForHeader, datePattern('dd/MM'), { locale: dateLocale() })}
                                         </p>
                                     </div>
                                     <Button
@@ -701,8 +723,15 @@ const Planning: React.FC = () => {
                                                     <p className={`mt-1 break-words text-caption font-medium leading-snug text-foreground ${skipped ? 'line-through' : ''}`}>
                                                         {entry.title}
                                                     </p>
+                                                    {(entry.repeat_weeks ?? 1) > 1 && (
+                                                        <p className="text-micro text-muted-foreground">
+                                                            {t('planning:everyWeeks', { count: entry.repeat_weeks })}
+                                                        </p>
+                                                    )}
                                                     {/* Participants, then actions: 32px targets, usable with a finger */}
-                                                    <div className="mt-1.5 flex items-center justify-between gap-1">
+                                                    {/* Who, in full; the buttons go under the names
+                                                        when a narrow column has no room for both. */}
+                                                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1">
                                                         <div className="flex min-w-0 items-center gap-1">
                                                             <TypeIcon className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
                                                             <span className="flex flex-shrink-0 items-center -space-x-0.5">
@@ -715,13 +744,13 @@ const Planning: React.FC = () => {
                                                                     />
                                                                 ))}
                                                             </span>
-                                                            <span className="truncate text-micro text-muted-foreground">
+                                                            <span className="text-micro text-muted-foreground">
                                                                 {people.length === 1
                                                                     ? people[0].name
                                                                     : `${people[0].name} +${people.length - 1}`}
                                                             </span>
                                                         </div>
-                                                        <div className="-mr-1 flex flex-shrink-0 items-center">
+                                                        <div className="-mr-1 ml-auto flex flex-shrink-0 items-center">
                                                             {isSeries && (
                                                                 <button
                                                                     type="button"
@@ -756,7 +785,7 @@ const Planning: React.FC = () => {
                                                         </div>
                                                     </div>
                                                     {entry.location ? (
-                                                        <p className="truncate text-micro text-muted-foreground">{entry.location}</p>
+                                                        <p className="break-words text-micro text-muted-foreground">{entry.location}</p>
                                                     ) : null}
                                                 </div>
                                             </div>
@@ -777,9 +806,12 @@ const Planning: React.FC = () => {
                                     >
                                         <div className="flex items-center gap-1">
                                             <CalendarClock className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
-                                            <p className="text-micro font-semibold leading-tight text-foreground">
-                                                {formatTime(appointment.start_time)}
-                                            </p>
+                                            {/* A whole day, a birthday among them, has no hour to show. */}
+                                            {!appointment.is_all_day && (
+                                                <p className="text-micro font-semibold leading-tight text-foreground">
+                                                    {formatTime(appointment.start_time)}
+                                                </p>
+                                            )}
                                             <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground">
                                                 {t('planning:appointments.badge')}
                                             </span>
@@ -788,7 +820,7 @@ const Planning: React.FC = () => {
                                             {appointment.title}
                                         </p>
                                         {appointment.location ? (
-                                            <p className="mt-0.5 truncate text-micro text-muted-foreground">{appointment.location}</p>
+                                            <p className="mt-0.5 break-words text-micro text-muted-foreground">{appointment.location}</p>
                                         ) : null}
                                     </button>
                                 ))}
@@ -945,9 +977,32 @@ const Planning: React.FC = () => {
                             className="mt-0.5 h-4 w-4 rounded border-border"
                         />
                         <span>
-                            <strong>{t('planning:form.thisWeekOnlyStrong')}</strong>{t('planning:form.thisWeekOnlyRest', { date: format(weekStart, 'dd MMM yyyy', { locale: dateLocale() }) })}
+                            <strong>{t('planning:form.thisWeekOnlyStrong')}</strong>{t('planning:form.thisWeekOnlyRest', { date: format(weekStart, datePattern('dd MMM yyyy'), { locale: dateLocale() }) })}
                         </span>
                     </label>
+
+                    {!thisWeekOnly && (
+                        <div className="rounded-input border border-border bg-surface-2/50 px-3 py-2">
+                            <label htmlFor="planning-repeat-weeks" className="flex flex-wrap items-center gap-2 text-caption text-foreground">
+                                <span>{t('planning:form.repeatEvery')}</span>
+                                <input
+                                    id="planning-repeat-weeks"
+                                    type="number"
+                                    min={1}
+                                    max={52}
+                                    value={repeatWeeks}
+                                    onChange={(e) => setRepeatWeeks(Math.max(1, Math.min(52, Math.round(Number(e.target.value)) || 1)))}
+                                    className="input-nexus w-20 py-0 text-center text-caption"
+                                />
+                                <span>{t('planning:form.repeatWeeks', { count: repeatWeeks })}</span>
+                            </label>
+                            {repeatWeeks > 1 && (
+                                <p className="mt-1 text-micro text-muted-foreground">
+                                    {t('planning:form.repeatHint', { date: format(weekStart, datePattern('dd MMM yyyy'), { locale: dateLocale() }) })}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     {selectedDays.length > 1 ? (
                         <label className="flex items-start gap-2 rounded-input border border-border bg-surface-2/50 px-3 py-2 text-caption text-muted-foreground">

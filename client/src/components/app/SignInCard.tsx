@@ -4,7 +4,6 @@ import { AlertCircle, CheckCircle, KeyRound, Loader2, LogOut } from 'lucide-reac
 import { Card, CardContent, Button } from '../ui';
 import { api, AuthServerConfig } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { isNative } from '../../lib/serverConfig';
 import { onPageRestored, ssoSupported, startSso } from '../../lib/sso';
 
 interface SignInState {
@@ -43,7 +42,7 @@ const SignInCard: React.FC = () => {
         }
     }, [t]);
 
-    const ssoOffered = Boolean(config?.oidc.enabled) && ssoSupported() && !isNative();
+    const ssoOffered = Boolean(config?.oidc.enabled) && ssoSupported();
     // Unlinking leaves the password as the only way in.
     const canUnlink = Boolean(state?.hasPassword) && Boolean(config?.passwordLogin);
 
@@ -145,7 +144,7 @@ const SignInCard: React.FC = () => {
 
                         <div className="space-y-2 border-t border-border pt-4">
                             <p className="text-micro text-muted-foreground">{t('settings:signIn.logoutEverywhereDesc')}</p>
-                            <Button variant="secondary" size="sm" disabled={busy !== null} onClick={handleLogoutEverywhere}>
+                            <Button variant="secondary" size="sm" className="h-auto min-h-10 max-w-full whitespace-normal py-2 text-left" disabled={busy !== null} onClick={handleLogoutEverywhere}>
                                 {busy === 'logout' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogOut className="mr-2 h-4 w-4" />}
                                 {t('settings:signIn.logoutEverywhere')}
                             </Button>

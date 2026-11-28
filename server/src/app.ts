@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/auth';
 import userSettingsRoutes from './routes/userSettings';
 import shoppingRoutes from './routes/shopping';
+import pantryRoutes from './routes/pantry';
 import tasksRoutes from './routes/tasks';
 import appointmentsRoutes from './routes/appointments';
 import recipesRoutes from './routes/recipes';
@@ -27,8 +28,13 @@ import categoriesRoutes from './routes/categories';
 import kakeiboRoutes from './routes/kakeibo';
 import postsRoutes from './routes/posts';
 import oidcRoutes from './routes/oidc';
+import displayLinksRoutes, { displayPageRouter } from './routes/displayLinks';
+import apiTokensRoutes from './routes/apiTokens';
+import webhooksRoutes from './routes/webhooks';
+import { startWebhookDispatcher } from './lib/webhooks';
+import { buildOpenApiDocument } from './lib/openapi';
 import { loadEnv } from './config/loadEnv';
-import logger from './lib/logger';
+import logger, { redactPath } from './lib/logger';
 
 loadEnv();
 
@@ -63,6 +69,18 @@ const outboundRateLimiter = rateLimit({
         success: false,
         error: 'Too many requests. Please try again later.'
     }
+});
+
+// A display link is opened without a session, by whoever holds its address.
+// Its token cannot be guessed (256 random bits); this only keeps one client
+// from hammering the page, which reads the family's whole day each time. A
+// screen that reloads every 30 seconds, the fastest allowed, uses 30 of these.
+const displayRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: 'Too many requests. Please try again later.',
 });
 
 // Middleware
@@ -131,7 +149,10 @@ app.use((req, res, next) => {
     res.on('finish', () => {
         logger.info('http.request', {
             method: req.method,
-            path: req.path,
+            // The whole path, not req.path: by now that one is relative to the
+            // router that answered, so it read "/" for half the API and held a
+            // display link's token on its own, where nothing could recognise it.
+            path: redactPath(req.originalUrl.split('?')[0]),
             statusCode: res.statusCode,
             durationMs: Date.now() - startedAt,
             ip: req.ip,
@@ -176,6 +197,9 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 });
 
 // API Routes
+// Outgoing webhooks follow what is broadcast to the apps (lib/webhooks).
+startWebhookDispatcher();
+
 app.use('/api/auth/login', authRateLimiter);
 app.use('/api/auth/register', authRateLimiter);
 app.use('/api/auth/logout-all', authRateLimiter);
@@ -185,11 +209,27 @@ app.use('/api/auth/oidc/link', authRateLimiter);
 // Outbound-triggering routes: looser limiter applied to the whole path prefix.
 app.use('/api/ai', outboundRateLimiter);
 app.use('/api/recipes/import-url', outboundRateLimiter);
+// A barcode lookup asks Open Food Facts.
+app.use('/api/pantry/lookup', outboundRateLimiter);
 app.use('/api/integrations', outboundRateLimiter);
+// Only the test call is sent on demand; the others are merged by the dispatcher.
+app.use('/api/webhooks/:id/test', outboundRateLimiter);
 app.use('/api/auth/oidc', oidcRoutes);
+// The page behind a display link, and the links' management (parents).
+// The description of the API for other programs (lib/openapi, API.md): public,
+// like the documentation it is, and free of anything about this server's data.
+app.get('/api/openapi.json', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json(buildOpenApiDocument());
+});
+app.use('/api/display', displayRateLimiter, displayPageRouter);
+app.use('/api/display-links', displayLinksRoutes);
+app.use('/api/api-tokens', apiTokensRoutes);
+app.use('/api/webhooks', webhooksRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/auth', userSettingsRoutes);
 app.use('/api/shopping', shoppingRoutes);
+app.use('/api/pantry', pantryRoutes);
 app.use('/api/tasks', tasksRoutes);
 app.use('/api/appointments', appointmentsRoutes);
 app.use('/api/recipes', recipesRoutes);
@@ -212,14 +252,28 @@ app.use('/api/categories', categoriesRoutes);
 app.use('/api/kakeibo', kakeiboRoutes);
 
 app.use('/api/posts', postsRoutes);
-// Static client (native Windows install): serve the built SPA from the same origin
-// as the API, so the app is reachable from any device on the LAN via http://<ip>:3000.
+// Static client (all-in-one image, native Windows install): serve the built SPA
+// from the same origin as the API, so the app is reachable from any device on
+// the LAN via http://<ip>:3000.
 if (process.env.SERVE_CLIENT_DIR) {
     const clientDir = path.resolve(process.env.SERVE_CLIENT_DIR);
-    app.use(express.static(clientDir));
+    const builtFiles = path.join(clientDir, 'assets') + path.sep;
+    app.use(express.static(clientDir, {
+        setHeaders: (res, filePath) => {
+            // The build names each file under assets/ after its content: a new
+            // version is a new name, so the browser may keep these for good.
+            // Everything else (the page, the service worker, the manifest)
+            // keeps its name from one version to the next and is checked again
+            // at every visit, or an update would not be seen.
+            res.setHeader('Cache-Control', filePath.startsWith(builtFiles)
+                ? 'public, max-age=31536000, immutable'
+                : 'no-cache');
+        },
+    }));
     // SPA fallback: any non-API GET returns index.html (client-side routing).
     app.get(/^(?!\/api\/|\/health|\/ws).*/, (req, res, next) => {
         if (req.method !== 'GET') return next();
+        res.setHeader('Cache-Control', 'no-cache');
         res.sendFile(path.join(clientDir, 'index.html'));
     });
 }

@@ -10,8 +10,10 @@
   <meta property="og:image" content="https://openfamily.fr/openfamily-og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="OpenFamily, l'organiseur familial open source et auto-hébergé" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://openfamily.fr/" />
+  <meta property="og:site_name" content="OpenFamily" />
+  <meta property="og:url" content="https://openfamily.fr/fr" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://openfamily.fr/openfamily-og.png" />
   <link rel="canonical" href="https://openfamily.fr/fr" />
@@ -538,7 +540,7 @@
 <!-- HERO -->
 <div class="hero">
   <a class="hero-badge" href="https://github.com/NexaFlowFrance/OpenFamily/releases/latest" target="_blank" rel="noopener">
-    v1.9 : allemand, catégories de tâches, listes Home Assistant, serveurs sur invitation
+    v2.3 : une nouvelle interface à votre goût, des tâches récurrentes qui reviennent, et le japonais
   </a>
   <img class="logo" src="OpenFamily.png" alt="OpenFamily" />
   <h1>La gestion familiale,<br><em>maîtrisée par vous.</em></h1>
@@ -573,7 +575,7 @@
 <section id="screenshots">
   <div class="section-label">Aperçu</div>
   <h2>Découvrez l'application</h2>
-  <p class="section-desc">Une interface claire et rapide, ici remplie avec une famille de démonstration. Essayez-la en ligne, rien n'est enregistré.</p>
+  <p class="section-desc">Une interface nette et rapide, en thème clair ou sombre, ici remplie avec une famille de démonstration. Essayez-la en ligne, rien n'est enregistré.</p>
   <div class="shot-grid">
     <a class="shot-card" href="screenshots/dashboard.png" onclick="return openShot(event)"><img src="screenshots/dashboard.png" alt="Tableau de bord" loading="lazy" /></a>
     <a class="shot-card" href="screenshots/budget.png" onclick="return openShot(event)"><img src="screenshots/budget.png" alt="Budget" loading="lazy" /></a>
@@ -581,6 +583,9 @@
     <a class="shot-card" href="screenshots/shopping.png" onclick="return openShot(event)"><img src="screenshots/shopping.png" alt="Liste de courses" loading="lazy" /></a>
     <a class="shot-card" href="screenshots/meals.png" onclick="return openShot(event)"><img src="screenshots/meals.png" alt="Planning repas" loading="lazy" /></a>
     <a class="shot-card" href="screenshots/family.png" onclick="return openShot(event)"><img src="screenshots/family.png" alt="Famille" loading="lazy" /></a>
+    <a class="shot-card" href="screenshots/dashboard-dark.png" onclick="return openShot(event)"><img src="screenshots/dashboard-dark.png" alt="Tableau de bord, thème sombre" loading="lazy" /></a>
+    <a class="shot-card" href="screenshots/calendar-dark.png" onclick="return openShot(event)"><img src="screenshots/calendar-dark.png" alt="Calendrier, thème sombre" loading="lazy" /></a>
+    <a class="shot-card" href="screenshots/planning-dark.png" onclick="return openShot(event)"><img src="screenshots/planning-dark.png" alt="Planning de la semaine, thème sombre" loading="lazy" /></a>
   </div>
   <div style="text-align:center;margin-top:2rem;">
     <a class="btn-primary" href="demo/">
@@ -688,6 +693,13 @@
   <div class="integrations-top">
 
     <div class="integration-card">
+      <svg class="integration-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <h3><a href="https://github.com/NexaFlowFrance/gladys-openfamily" target="_blank" rel="noopener">Gladys Assistant</a></h3>
+      <p>L'agenda de la famille, la liste de courses et les tâches dans Gladys, l'assistant domotique open source fait en France : widgets, actions et déclencheurs de scènes.</p>
+      <span class="integration-tag">Domotique</span>
+    </div>
+
+    <div class="integration-card">
       <svg class="integration-icon" viewBox="0 0 24 24" fill="#E58325" aria-hidden="true"><path d="M6.619 13.59 1.444 8.427c-1.925-1.939-1.925-5.063 0-6.989l8.666 8.642-3.491 3.51m6.551-.42 8.51 8.49-1.76 1.74-8.48-8.48-8.502 8.48-1.741-1.74L13.12 9.739l-.25-.272a2.448 2.448 0 0 1 0-3.472L18.23.6l1.14 1.135-3.99 4.024 1.18 1.161 3.99-4.012 1.15 1.136-4.01 4 1.15 1.189 4.03-4.017L24 6.377l-5.4 5.353c-.95.96-2.51.96-3.46 0l-.27-.25z"/></svg>
       <h3>Mealie</h3>
       <p>Import automatique de toutes vos recettes (pagination, API v1 &amp; v2).</p>
@@ -708,10 +720,6 @@
       <span class="integration-tag">Courses</span>
     </div>
 
-  </div>
-
-  <div class="integrations-bottom">
-
     <div class="integration-card">
       <svg class="integration-icon" viewBox="0 0 24 24" fill="#337AB7" aria-hidden="true"><path d="M12.621.068C7.527.786 3.608 4.618 2.345 10.082c-.316 1.35-.392 3.896-.163 5.203.62 3.57 2.96 6.574 6.15 7.913 1.36.577 2.1.73 3.842.784 1.22.043 1.862.01 2.722-.13 2.688-.447 5.399-1.699 6.65-3.092l.403-.447-.054-1.872a481.92 481.92 0 0 1-.12-5.344l-.065-3.473-2.907.087c-1.589.033-3.722.098-4.746.142l-1.85.065-.087 2.319c-.055 1.284-.076 2.34-.055 2.362.022.022.882.076 1.916.12l1.872.076v.294c0 .707-.13.98-.555 1.208-.653.326-1.872.479-2.623.326-2.71-.566-3.777-4.55-1.96-7.369C11.86 7.48 13.873 6.62 16.562 6.74c.74.043 1.665.163 2.123.272.446.12.838.174.87.12.098-.142.468-5.726.403-5.9-.087-.24-1.35-.697-2.569-.947-1.252-.25-3.722-.37-4.767-.218z"/></svg>
       <h3>Grocy</h3>
@@ -724,6 +732,27 @@
       <h3>Nextcloud</h3>
       <p>Import CalDAV avec découverte automatique des agendas et déduplification par UID.</p>
       <span class="integration-tag">Calendrier</span>
+    </div>
+
+    <div class="integration-card">
+      <svg class="integration-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg>
+      <h3>Immich</h3>
+      <p>Vos propres photos en écran de veille du kiosque, sur la tablette de la cuisine.</p>
+      <span class="integration-tag">Photos</span>
+    </div>
+
+    <div class="integration-card">
+      <svg class="integration-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
+      <h3>API, jetons et webhooks</h3>
+      <p>Une API documentée pour Home Assistant, n8n ou un script : jetons personnels, mises à jour en direct, et webhooks quand les données de la famille changent.</p>
+      <span class="integration-tag">Automatisation</span>
+    </div>
+
+    <div class="integration-card">
+      <svg class="integration-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+      <h3>Cadres e-paper et écrans muraux</h3>
+      <p>Une page de la journée de la famille, sans connexion, pour un cadre e-paper, une liseuse ou tout autre écran.</p>
+      <span class="integration-tag">Affichage</span>
     </div>
 
   </div>
@@ -767,37 +796,27 @@
     <div class="step">
       <div class="step-num">1</div>
       <div class="step-content">
-        <h4>Cloner le projet et configurer l'environnement</h4>
-        <p>Copiez le fichier d'environnement et renseignez vos paramètres (secrets JWT, URL, VAPID…).</p>
-        <pre>git clone https://github.com/NexaFlowFrance/OpenFamily.git
-cd OpenFamily
-cp .env.example .env
-# Éditez .env avec vos paramètres</pre>
+        <h4>Démarrer OpenFamily en une commande</h4>
+        <p>Un seul conteneur contient l'interface, l'API et la base de données. Il n'y a rien à configurer : les secrets sont créés au premier démarrage et rangés avec vos données. Publié pour amd64 et arm64 (Raspberry Pi, NAS).</p>
+        <pre>docker run -d --name openfamily --restart unless-stopped \
+  -p 3000:3000 -v openfamily:/data \
+  ghcr.io/nexaflowfrance/openfamily:latest</pre>
       </div>
     </div>
     <div class="step">
       <div class="step-num">2</div>
       <div class="step-content">
-        <h4>Démarrer avec Docker Compose</h4>
-        <p>Lance les 3 services : PostgreSQL, le serveur Express et le frontend Nginx.</p>
-        <pre>docker-compose up -d --build</pre>
+        <h4>Ouvrir l'application et créer votre compte</h4>
+        <p>Depuis le serveur lui-même, ou depuis n'importe quel téléphone ou ordinateur de votre réseau. Votre compte devient le propriétaire d'une nouvelle famille, et vous invitez les autres depuis la page Famille.</p>
+        <pre>http://localhost:3000
+http://&lt;adresse-du-serveur&gt;:3000</pre>
       </div>
     </div>
     <div class="step">
       <div class="step-num">3</div>
       <div class="step-content">
-        <h4>Accéder à l'application</h4>
-        <p>L'application est accessible sur votre réseau local (ou votre domaine en production).</p>
-        <pre>Frontend : http://localhost:3000
-API      : http://localhost:3001/health</pre>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">4</div>
-      <div class="step-content">
-        <h4>Vérifier le bon fonctionnement</h4>
-        <p>Lancez le smoke test qui valide tous les modules API.</p>
-        <pre>npm run smoke:api</pre>
+        <h4>Aller plus loin</h4>
+        <p>Le HTTPS avec un domaine ou Tailscale, les mises à jour et les sauvegardes sont dans le <a href="https://github.com/NexaFlowFrance/OpenFamily/blob/main/INSTALLATION.fr.md" target="_blank" rel="noopener">guide serveur</a>, avec l'installation Docker Compose pour qui veut chaque partie dans son conteneur.</p>
       </div>
     </div>
   </div>
@@ -961,12 +980,12 @@ API      : http://localhost:3001/health</pre>
 <script>
 // Waiting-list form: posts to waitlist.php on the same host. If the page is
 // served statically (GitHub Pages has no PHP), the request fails and we fall
-// back to telling the visitor to email us — the form never silently dies.
+// back to telling the visitor to email us : the form never silently dies.
 (function () {
   var form = document.getElementById('waitlist-form');
   if (!form) return;
   var msg = document.getElementById('waitlist-msg');
-  var T = {"sending":"Envoi…","ok":"C'est noté ! Vous serez prévenu(e) au lancement.","already":"Vous êtes déjà inscrit(e) — merci !","invalid":"Cette adresse e-mail semble invalide.","rate":"Trop de tentatives, réessayez dans une heure.","fail":"Envoi impossible pour le moment. Écrivez-nous à contact@nexaflow.fr."};
+  var T = {"sending":"Envoi…","ok":"C'est noté ! Vous serez prévenu(e) au lancement.","already":"Vous êtes déjà inscrit(e), merci !","invalid":"Cette adresse e-mail semble invalide.","rate":"Trop de tentatives, réessayez dans une heure.","fail":"Envoi impossible pour le moment. Écrivez-nous à contact@nexaflow.fr."};
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var button = form.querySelector('button[type=submit]');

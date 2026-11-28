@@ -1,223 +1,54 @@
-# OpenFamily — app store packaging
+# OpenFamily in app catalogs
 
-Submission-ready manifests for self-hosted app stores: **Runtipi**, **CasaOS (BigBearCasaOS)** and **Unraid Community Apps**.
+OpenFamily's definitions for the catalogs of home servers. Each folder here is the content of a public repository that the system reads:
 
-> ## ⚠️ Submissions must be made by the maintainer, personally
->
-> These files are **technical artifacts only**. Every store submission (PR,
-> forum post, issue) must be written **by hand, by the maintainer**:
->
-> - Read each store's contribution guide and PR template **in full**.
-> - Fill the PR/issue template **yourself, field by field** — never paste
->   generated text over it, never delete template sections.
-> - Answer reviewer feedback personally.
->
-> OpenFamily was banned from *awesome-selfhosted* because an AI-prepared PR
-> replaced the submission template. That must never happen again. No tool,
-> script or assistant writes the PR text — only the maintainer does.
+| System | Folder | Published to | What a user adds |
+|---|---|---|---|
+| Home Assistant | `home-assistant/` | [home-assistant-apps](https://github.com/NexaFlowFrance/home-assistant-apps) | the address of the repository, in the app store |
+| Umbrel | `umbrel/` | [umbrel-app-store](https://github.com/NexaFlowFrance/umbrel-app-store) | the address of the repository, in Community App Stores |
+| CasaOS, ZimaOS | `casaos-store/` | [casaos-appstore](https://github.com/NexaFlowFrance/casaos-appstore) | the address of its zip archive, as an app store source |
+| Runtipi | `runtipi/` | [runtipi-appstore](https://github.com/NexaFlowFrance/runtipi-appstore) | the address of the repository, in App Stores |
+| Unraid | `unraid/` | [unraid-templates](https://github.com/NexaFlowFrance/unraid-templates) | search for OpenFamily in Community Applications |
 
----
+The `README.md` of each folder is the page of its repository: it says, step by step, how to add OpenFamily on that system.
 
-## Shared design decisions (read first)
+`casaos/` keeps OpenFamily's definition in the BigBearCasaOS format. For current CasaOS and ZimaOS installs, use `casaos-store/` above.
 
-All three packages deploy the same topology, mirroring the root
-`docker-compose.yml`:
+## One container everywhere
 
-```
-browser ──► client (nginx, port 80, the ONLY exposed entry point)
-                ├── serves the SPA
-                └── proxies /api, /ws, /health ──► server (port 3001)
-                                                      └──► postgres 16 (alpine)
-```
+Every definition runs the same image, `ghcr.io/nexaflowfrance/openfamily`: the web interface, the API and PostgreSQL in one container (see [`docker/all-in-one`](../docker/all-in-one)).
 
-- **Images pinned to `1.2.0`** (`ghcr.io/nexaflowfrance/openfamily-server`,
-  `ghcr.io/nexaflowfrance/openfamily-client`). Stores prefer pinned tags;
-  `latest` is acceptable only for personal/manual installs, never in the
-  submitted manifests. When releasing, bump the tag in all three packages
-  (plus `tipi_version`/`updated_at` for Runtipi).
-- **nginx override (important):** the published client image is built with
-  absolute `http://localhost:3001` / `ws://localhost:3001` URLs baked into the
-  JS bundle, and its stock nginx does **not** proxy the API. Each package
-  therefore replaces `/etc/nginx/conf.d/default.conf` with a config that
-  (a) proxies `/api`, `/ws` and `/health` to the server container and
-  (b) rewrites the baked `localhost:3001` URLs to same-origin via
-  `sub_filter`. This makes the app work from any device on the network.
-  *Upstream fix worth doing:* build the published client image with
-  same-origin defaults and a proxying `client/nginx.conf`; the `sub_filter`
-  lines then become harmless no-ops and can eventually be dropped.
-- **Database schema:** the server creates and migrates its own schema at
-  startup (`runMigrations()` in `server/src/db.ts`) — every package just
-  points it at an empty Postgres 16 database. Nothing to ship, download or
-  import.
-- **Secrets:** `JWT_SECRET` must be ≥ 32 chars and not a known placeholder
-  (the server refuses to start otherwise); `POSTGRES_PASSWORD` is mandatory in
-  production. Runtipi generates both (`type: random`); CasaOS ships
-  random-looking placeholders with explicit *CHANGE ME* comments; Unraid uses
-  required masked variables.
-- **CORS:** all browser traffic is same-origin through the client proxy, so
-  CORS never triggers in the default setup. `CORS_ORIGINS` is wired anyway
-  (Runtipi: app domain; CasaOS/Unraid: documented as "only for cross-origin
-  API use").
-- **Persistence:** postgres data dir + the server's `/app/uploads` (mounted in
-  the root compose; currently unused by the code but kept for forward
-  compatibility).
+- **One port**: 3000 in the container, for the pages, the API and live updates. The definitions publish it on **8480**, away from the ports other apps like to take.
+- **One folder to keep**: `/data`, the database and the secrets.
+- **No secret to prepare**: the key that signs sessions, the database password and the push notification keys are generated on the first start and stored in `/data/openfamily.env`.
+- **Settings are optional**: `REGISTRATION_ENABLED`, the `SMTP_*`, `OIDC_*` and other variables of [INSTALLATION.md](../INSTALLATION.md) are passed as environment variables where the catalog allows it. Home Assistant hands its two settings over in `/data/options.json`, which the image reads at start.
+- **Versions**: the definitions name a release (`2.3.0`), which catalogs prefer to `latest`. Unraid is the exception: its users expect `latest` and the update button that goes with it. Umbrel wants the image named by tag and digest (`image: ...:2.2.0@sha256:...`); `docker buildx imagetools inspect ghcr.io/nexaflowfrance/openfamily:2.2.0` prints the digest of a release.
 
----
+## What was checked, and what was not
 
-## Runtipi — `packaging/runtipi/`
+Each file was validated for its format, and each compose file was started with Docker and answered on its port. Native tests completed on 17 November 2026, using synthetic data in separate Debian 12 amd64 VMs:
 
-### Files
+- **CasaOS 0.4.15**: added the ZIP/v1 source through the App Store UI, found OpenFamily, installed it from its card, and verified a test account, shopping item and live WebSocket update. After a full VM reboot, the original session and data still worked. The source also remained available after reloading the store. See the [community-store submission](https://github.com/IceWhaleTech/Awesome-CasaOS/pull/16).
+- **CapRover 1.16.0**: tested the [proposed one-click template](https://github.com/caprover/one-click-apps/pull/1371) through the dashboard's TEMPLATE workflow. Verified the HTTP port, WebSocket support, persistent volume, test account and shopping item through its native proxy. The dashboard's Save & Restart action replaced the container while preserving the original session and data.
 
-```
-runtipi/apps/openfamily/
-├── config.json               # app metadata, port 8480, form_fields (random secrets)
-├── docker-compose.yml        # dynamic compose, x-runtipi schema_version 2
-├── data/
-│   └── nginx/default.conf    # same-origin proxy config (mounted over /etc/nginx/conf.d)
-└── metadata/
-    ├── description.md
-    └── logo.jpg              # 500×500, generated from client/public/OpenFamily.png
-```
+On **20 November 2026**, **Home Assistant OS 18.4 amd64** was also tested in a Proxmox VM: repository addition, installation and start through the app store, account, shopping item, live WebSocket update, the signup option, and a native app backup/restore that reverted a post-backup item change while preserving the original account and session. Initial tests used Core 2026.11.2; persistence and automatic app startup after a full VM reboot were also verified with Core 2026.10.2. See the [Home Assistant test details](home-assistant/README.md#tested-on-home-assistant-os).
 
-Format mirrored from the official `runtipi/runtipi-appstore` (`linkwarden`
-config.json + `searxng` `data/` convention) and the schema-v2 compose from
-`runtipi/example-appstore` (`whoami`) and the dynamic-compose reference. The
-`data/` folder is copied to `${APP_DATA_DIR}/data` on install, which is how
-the nginx config and the schema reach the containers.
+These tests used private HTTP access. ZimaOS/v2 store installation, ARM runtime, public HTTPS and upgrades between OpenFamily versions were not tested. Backup/restore was tested for the Home Assistant app only. Unraid, Runtipi and umbrelOS installation from their own interfaces remain untested; feedback is welcome. The Home Assistant shopping-list connector and a native Marketplace/HACS integration are separate from installing the app; these lifecycle tests did not validate the connector, and no native custom integration exists yet.
 
-### Test locally
+## On each release
 
-1. Push the **contents of `packaging/runtipi/`** (so `apps/` sits at the repo
-   root) to a public GitHub repo, e.g. `NexaFlowFrance/runtipi-appstore`.
-2. In your Runtipi instance (v4+): **Settings → App Stores → Add** and enter
-   the repo URL.
-3. Install *OpenFamily* from the new store; secrets are generated by the
-   install form. App answers on port **8480**.
+1. Change the image tag in `casaos/`, `casaos-store/`, `runtipi/` and `umbrel/`, and `version` in `home-assistant/openfamily/config.yaml`.
+2. Runtipi: `version`, plus one to `tipi_version`, and `updated_at` in `config.json`. Umbrel: `version` and `releaseNotes` in `umbrel-app.yml`, and the digest after the tag in its compose file, once the image is published.
+3. Publish: `bash scripts/publish-catalogs.sh "OpenFamily X.Y.Z"`.
 
-### Submission
+## Official catalogs
 
-The official `runtipi/runtipi-appstore` **no longer accepts new apps** (its
-README limits PRs to bug fixes). The supported path is to publish your own
-app store and share its URL:
+The repositories above need nobody's approval: anyone can add them. Being listed in a system's own catalog is a submission to its maintainers.
 
-1. Create the public repo from the template:
-   <https://github.com/runtipi/example-appstore>
-2. Copy `packaging/runtipi/apps/` into it.
-3. Document the store URL in the OpenFamily README/website so users can add it
-   (guide: <https://runtipi.io/docs/guides/create-your-own-app-store>).
+> **Submissions are made by the maintainer, in person.** Read the contribution guide and the template of the catalog in full, fill the template yourself, field by field, and answer the reviewers yourself: the people who keep these catalogs expect someone on the other side.
 
-If the official store reopens to new apps, follow its `CONTRIBUTING.md` and PR
-template — **maintainer-written PR text only** (see warning above).
-
----
-
-## CasaOS (BigBearCasaOS) — `packaging/casaos/`
-
-### Files
-
-```
-casaos/openfamily/docker-compose.yml   # compose + x-casaos extension
-```
-
-Format mirrored from `bigbeartechworld/big-bear-casaos` → `Apps/docmost`
-(multi-service app with postgres 16-alpine): `big-bear-` service-name prefix,
-`/DATA/AppData/$AppID/...` volumes, per-service `x-casaos` env/volume/port
-descriptions, top-level `x-casaos` store metadata (`main`, `port_map: "8480"`,
-`tips.before_install`, icon URL). Descriptions and tips are provided in
-`en_us` **and** `fr_fr`.
-
-CasaOS specifics:
-
-- **Secrets are hardcoded placeholders** (CasaOS has no generator) with
-  prominent *CHANGE ME* comments — `POSTGRES_PASSWORD` appears twice (server +
-  db) and must match.
-- The client's nginx config is written inline by a `command:` override
-  (CasaOS can't ship extra files); nginx runtime vars are `$$`-escaped for
-  compose interpolation.
-
-### Test locally
-
-CasaOS Dashboard → **“+” → Install a customized app → Import** → paste
-`docker-compose.yml` (after replacing the two secrets) → install. Web UI on
-port **8480**.
-
-### Submission
-
-1. Fork <https://github.com/bigbeartechworld/big-bear-casaos>.
-2. Add `Apps/openfamily/docker-compose.yml` (+ any assets their current
-   guidelines require) following their existing apps.
-3. Open the PR **personally**, reading and filling their PR template by hand,
-   and/or propose the app on their forum first:
-   <https://community.bigbeartechworld.com>.
-
-(The vanilla CasaOS store, <https://github.com/IceWhaleTech/CasaOS-AppStore>,
-is a possible second target; its format differs slightly — re-check before
-submitting there.)
-
----
-
-## Unraid Community Apps — `packaging/unraid/`
-
-### Files
-
-```
-unraid/
-├── openfamily-server.xml          # CA template — API server
-├── openfamily-client.xml          # CA template — web UI (entry point)
-└── nginx/default.conf.template    # envsubst template the client mounts
-```
-
-Format mirrored from `selfhosters/unRAID-CA-templates` (`forgejo.xml`,
-`drone.xml`): `<Container version="2">`, `<Config Type="Port|Variable|Path">`,
-masked secret variables, `[br]`-formatted `<Overview>`, `<Requires>` for
-prerequisites.
-
-Unraid is single-container oriented, so OpenFamily ships as **two templates**
-plus an existing **PostgreSQL 16** container from CA. The linkage:
-
-1. Install a PostgreSQL 16 container from CA; create the `openfamily` DB/user
-   (no schema import needed — the server creates its own tables on first start).
-2. Install **OpenFamily-Server** (point `POSTGRES_HOST` at the postgres
-   container, set `POSTGRES_PASSWORD` and a generated `JWT_SECRET`).
-3. One-time download of the nginx template (also in the template Overview):
-   `mkdir -p /mnt/user/appdata/openfamily/nginx && wget -O /mnt/user/appdata/openfamily/nginx/default.conf.template https://raw.githubusercontent.com/NexaFlowFrance/OpenFamily/main/packaging/unraid/nginx/default.conf.template`
-4. Install **OpenFamily-Client**, set *Server Address* to `UNRAID-IP:3001`.
-   Open `http://UNRAID-IP:8480`.
-
-The client uses the stock nginx-image envsubst mechanism
-(`/etc/nginx/templates` → `/etc/nginx/conf.d/default.conf`), so the server
-address is configured from the Unraid UI, not by editing files. A compose-based
-alternative (Compose Manager plugin + the CasaOS compose, adjusted) also works
-and may be preferable for users who dislike the manual step — both are valid;
-the templates are the CA-idiomatic route.
-
-### Test locally
-
-Copy both XMLs to `/boot/config/plugins/dockerMan/templates-user/` on the
-Unraid box (or add the GitHub repo URL under **Docker → Template
-Repositories**), then **Docker → Add Container** and pick the templates from
-the *Template* dropdown.
-
-### Submission
-
-1. Host the templates in a dedicated public repo (e.g.
-   `NexaFlowFrance/unraid-templates`) — raw URLs in `<TemplateURL>` must match
-   the final location.
-2. Create a support thread on the Unraid forums and put its URL in
-   `<Support>` (CA strongly prefers a forum support thread; GitHub issues are
-   tolerated but check current policy).
-3. Apply for inclusion in Community Applications by following the current CA
-   policies and submission instructions from Squid (CA's maintainer):
-   - <https://forums.unraid.net/topic/87144-ca-application-policies-notes/>
-   - <https://forums.unraid.net/forum/94-docker-containers/> (support board)
-4. Read the policies post **in full** and write the application **yourself**
-   (see warning at the top).
-
----
-
-## Updating for a new release
-
-1. Bump image tags (`1.2.0` → new version) in all three packages.
-2. Runtipi: bump `version`, increment `tipi_version`, refresh `updated_at`.
-3. Unraid: bump `<Repository>` tags.
-4. Re-test one install per store before announcing.
+- **Unraid Community Applications**: [OpenFamily is listed](https://ca.unraid.net/apps/openfamily-0zg8vge15c4pd6?q=OpenFamily). Open **Apps** in Unraid and search for **OpenFamily** or **NexaFlowFrance**. Manual template installation remains available in [`unraid/README.md`](unraid/README.md).
+- **Umbrel App Store**: a pull request to <https://github.com/getumbrel/umbrel-apps>, from the files of `umbrel/nexaflow-openfamily/` renamed to the id they ask for.
+- **BigBearCasaOS**: the maintainer [announced stepping back from the store on 4 November 2026](https://community.zimaspace.com/t/bigbear-is-stealing-my-work/9593/33) and made its repositories private. Public submissions are unavailable. Use the CasaOS/ZimaOS repository above instead.
+- **Runtipi**: the official store no longer takes new apps. The repository above is the supported way.
+- **TrueNAS**: already in the community catalog.

@@ -24,8 +24,14 @@ export const LANGUAGE_CONFIG: Record<string, LanguageConfig> = {
     es: {
         label: 'ES',
     },
+    ca: {
+        label: 'CA',
+    },
     de: {
         label: 'DE',
+    },
+    ja: {
+        label: '日本語',
     },
 };
 

@@ -8,6 +8,7 @@
     "planning": "Planning",
     "recipes": "Recettes",
     "meals": "Repas",
+    "pantry": "Garde-manger",
     "budget": "Budget",
     "family": "Famille",
     "integrations": "Intégrations",
@@ -18,10 +19,15 @@
   },
   "mobile": {
     "home": "Accueil",
-    "planning": "Planning",
-    "lists": "Listes",
-    "budget": "Budget",
-    "family": "Famille"
+    "calendar": "Agenda",
+    "tasks": "Tâches",
+    "shopping": "Courses",
+    "more": "Plus"
+  },
+  "more": {
+    "title": "Tout le reste",
+    "darkTheme": "Thème sombre",
+    "lightTheme": "Thème clair"
   },
   "quickActions": {
     "title": "Actions rapides",

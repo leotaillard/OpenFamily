@@ -7,7 +7,7 @@ import { api } from '../lib/api';
 import { Plus, CheckSquare, Square, Trash2, Edit2, Filter, TrendingUp, Star, Hourglass, Check, X } from 'lucide-react';
 import { Card, CardContent, Button, Dialog, Input, Select, Textarea, DatePicker, Badge, useToast } from '../components/ui';
 import { format, parseISO } from 'date-fns';
-import { dateLocale } from '../i18n/format';
+import { dateLocale, datePattern } from '../i18n/format';
 
 interface Task {
     id: string;
@@ -363,7 +363,7 @@ const Tasks: React.FC = () => {
     }
 
     return (
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="mx-auto max-w-6xl space-y-6 2xl:max-w-[1600px]">
             {error ? (
                 <div className="rounded-input border border-danger/30 bg-danger/10 px-4 py-3 text-caption text-danger">
                     {error}
@@ -488,10 +488,10 @@ const Tasks: React.FC = () => {
                 </CardContent>
             </Card>
 
-            {/* Tasks List */}
-            <div className="space-y-3">
+            {/* Tasks List: two side by side on a wide screen */}
+            <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
                 {filteredTasks.length === 0 ? (
-                    <Card>
+                    <Card className="2xl:col-span-2">
                         <CardContent className="p-8 text-center">
                             <CheckSquare className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                             <p className="text-muted-foreground">
@@ -522,8 +522,11 @@ const Tasks: React.FC = () => {
                                         )}
                                     </button>
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div className="flex-1">
+                                        {/* The title keeps a readable width: when the actions
+                                            do not fit beside it (a chore to approve, on a
+                                            phone), they go to the line below. */}
+                                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                                            <div className="min-w-[9rem] flex-1">
                                                 <h3
                                                     className={`text-body font-semibold mb-1 ${task.is_completed ? 'line-through text-muted-foreground' : ''
                                                         }`}
@@ -561,7 +564,7 @@ const Tasks: React.FC = () => {
                                                     )}
                                                     {task.due_date && (
                                                         <Badge variant="default">
-                                                            {t('tasks:due', { date: format(parseISO(task.due_date), 'dd MMM yyyy', { locale: dateLocale() }) })}
+                                                            {t('tasks:due', { date: format(parseISO(task.due_date), datePattern('dd MMM yyyy'), { locale: dateLocale() }) })}
                                                         </Badge>
                                                     )}
                                                 {(task.assigned_to_members || []).map((member) => (
@@ -579,7 +582,7 @@ const Tasks: React.FC = () => {
                                                     ))}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-2">
+                                            <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
                                                 {isParent && task.pending_approval && (
                                                     <>
                                                         <Button

@@ -1,8 +1,10 @@
+import { birthdayAppointments, isBirthdayId } from '../lib/birthdays';
 import { Router } from 'express';
 import { query } from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { toNullIfEmpty } from '../lib/normalize';
 import { broadcast } from '../lib/broadcaster';
+import { familyTimeZone, instantInZone } from '../lib/timeZone';
 import {
     RecurrenceFrequency,
     normalizeRecurrenceFrequency,
@@ -11,6 +13,7 @@ import {
     formatNaiveDateTime,
     formatDateOnly,
     expandRecurringAppointments,
+    normalizeRecurrenceWeekdays,
 } from '../lib/appointmentRecurrence';
 import { normalizeReminderMinutes, applyLegacyReminderFlags, legacyReminderFlags } from '../lib/reminders';
 
@@ -43,8 +46,16 @@ const ensureMembersBelongToUser = async (memberIds: string[], userId: string) =>
     }
 };
 
+/** A stored wall-clock time as the instant it is in the family's zone, in ISO 8601 (UTC). */
+const instantIso = (naive: unknown, zone: string): string | null => {
+    if (typeof naive !== 'string') return null;
+    const instant = instantInZone(naive, zone);
+    return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
+};
+
 const enrichAppointmentsWithMembers = async (appointments: any[], userId: string) => {
     if (appointments.length === 0) return appointments;
+    const zone = await familyTimeZone(userId);
     const membersResult = await query(
         'SELECT id, name, color FROM family_members WHERE user_id = $1',
         [userId]
@@ -64,110 +75,138 @@ const enrichAppointmentsWithMembers = async (appointments: any[], userId: string
             subscription_name: apt.subscription_id ? subscriptionNames.get(String(apt.subscription_id)) ?? null : null,
             family_member_ids: familyMemberIds,
             family_members_data: familyMemberIds.map((id) => membersById.get(id)).filter(Boolean),
+            // start_time and end_time stay what the family typed, with no zone.
+            // The same moments as instants, for a program that does not live in
+            // the family's zone (lib/timeZone).
+            start_at: instantIso(apt.start_time, zone),
+            end_at: instantIso(apt.end_time, zone),
         };
     });
 };
+
+// The family's appointments with their members. Given a range, recurring
+// appointments are expanded into the occurrences that fall inside it. Shared
+// by the route below and by the display page (lib/displaySnapshot.ts).
+export const listAppointments = async (userId: string, start_date?: unknown, end_date?: unknown): Promise<any[]> => {
+    let queryText = 'SELECT * FROM appointments WHERE user_id = $1';
+    const params: any[] = [userId];
+
+    const nonRecurringConditions: string[] = [];
+    const recurringConditions: string[] = [];
+
+    if (start_date) {
+        params.push(start_date);
+        const parameter = `$${params.length}`;
+
+        nonRecurringConditions.push(
+            `COALESCE(end_time, start_time) >= ${parameter}`
+        );
+        recurringConditions.push(
+            `(recurrence_until IS NULL OR recurrence_until >= (${parameter})::date)`
+        );
+    }
+
+    if (end_date) {
+        params.push(end_date);
+        const parameter = `$${params.length}`;
+
+        nonRecurringConditions.push(`start_time <= ${parameter}`);
+        recurringConditions.push(`start_time <= ${parameter}`);
+    }
+
+    if (nonRecurringConditions.length > 0) {
+        queryText += ` AND (
+            (
+                recurrence_frequency = 'none'
+                AND ${nonRecurringConditions.join(' AND ')}
+            )
+            OR
+            (
+                recurrence_frequency <> 'none'
+                AND ${recurringConditions.join(' AND ')}
+            )
+        )`;
+    }
+
+    queryText += ' ORDER BY start_time ASC';
+
+    const result = await query(queryText, params);
+
+    const exceptionsByAppointment = new Map<string, Map<string, any>>();
+
+    if (start_date && end_date && result.rows.length > 0) {
+        const recurringIds = result.rows
+            .filter((row: any) => row.recurrence_frequency !== 'none')
+            .map((row: any) => row.id);
+
+        if (recurringIds.length > 0) {
+            const exceptionResult = await query(
+                `SELECT appointment_id, occurrence_date, exception_type, override_data
+                 FROM appointment_recurrence_exceptions
+                 WHERE appointment_id = ANY($1::uuid[])
+                   AND occurrence_date BETWEEN ($2)::date AND ($3)::date`,
+                [
+                    recurringIds,
+                    String(start_date).slice(0, 10),
+                    String(end_date).slice(0, 10),
+                ]
+            );
+
+            for (const exception of exceptionResult.rows) {
+                const appointmentId = String(exception.appointment_id);
+                const occurrenceDate = String(exception.occurrence_date).slice(0, 10);
+
+                if (!exceptionsByAppointment.has(appointmentId)) {
+                    exceptionsByAppointment.set(appointmentId, new Map());
+                }
+
+                exceptionsByAppointment
+                    .get(appointmentId)!
+                    .set(occurrenceDate, exception);
+            }
+        }
+    }
+
+    const rows =
+        start_date && end_date
+            ? expandRecurringAppointments(
+                result.rows,
+                String(start_date),
+                String(end_date),
+                exceptionsByAppointment
+            )
+            : result.rows;
+
+    const listed = await enrichAppointmentsWithMembers(rows, userId);
+    if (!start_date || !end_date) return listed;
+
+    // Asked with a range, the list also carries the birthdays that fall in it,
+    // worked out from the dates of birth on the Family page (lib/birthdays).
+    const birthdays = await enrichAppointmentsWithMembers(
+        await birthdayAppointments(userId, String(start_date), String(end_date)),
+        userId,
+    );
+    if (birthdays.length === 0) return listed;
+    return [...listed, ...birthdays].sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+};
+
+// A birthday is not stored: there is nothing to change or delete under its id.
+// The date of birth is changed on the Family page.
+export const birthdayRefusal = {
+    success: false,
+    error: 'birthday_read_only',
+    message: "A birthday comes from the family member's date of birth. Change it on the Family page.",
+};
+router.param('id', (req, res, next, id) => {
+    if (isBirthdayId(id)) return res.status(409).json(birthdayRefusal);
+    return next();
+});
 
 // Get all appointments
 router.get('/', async (req: AuthRequest, res) => {
     try {
         const { start_date, end_date } = req.query;
-
-        let queryText = 'SELECT * FROM appointments WHERE user_id = $1';
-        const params: any[] = [req.userId];
-
-        const nonRecurringConditions: string[] = [];
-        const recurringConditions: string[] = [];
-
-        if (start_date) {
-            params.push(start_date);
-            const parameter = `$${params.length}`;
-
-            nonRecurringConditions.push(
-                `COALESCE(end_time, start_time) >= ${parameter}`
-            );
-            recurringConditions.push(
-                `(recurrence_until IS NULL OR recurrence_until >= (${parameter})::date)`
-            );
-        }
-
-        if (end_date) {
-            params.push(end_date);
-            const parameter = `$${params.length}`;
-
-            nonRecurringConditions.push(`start_time <= ${parameter}`);
-            recurringConditions.push(`start_time <= ${parameter}`);
-        }
-
-        if (nonRecurringConditions.length > 0) {
-            queryText += ` AND (
-                (
-                    recurrence_frequency = 'none'
-                    AND ${nonRecurringConditions.join(' AND ')}
-                )
-                OR
-                (
-                    recurrence_frequency <> 'none'
-                    AND ${recurringConditions.join(' AND ')}
-                )
-            )`;
-        }
-
-        queryText += ' ORDER BY start_time ASC';
-
-        const result = await query(queryText, params);
-
-        const exceptionsByAppointment = new Map<string, Map<string, any>>();
-
-        if (start_date && end_date && result.rows.length > 0) {
-            const recurringIds = result.rows
-                .filter((row: any) => row.recurrence_frequency !== 'none')
-                .map((row: any) => row.id);
-
-            if (recurringIds.length > 0) {
-                const exceptionResult = await query(
-                    `SELECT appointment_id, occurrence_date, exception_type, override_data
-                     FROM appointment_recurrence_exceptions
-                     WHERE appointment_id = ANY($1::uuid[])
-                       AND occurrence_date BETWEEN ($2)::date AND ($3)::date`,
-                    [
-                        recurringIds,
-                        String(start_date).slice(0, 10),
-                        String(end_date).slice(0, 10),
-                    ]
-                );
-
-                for (const exception of exceptionResult.rows) {
-                    const appointmentId = String(exception.appointment_id);
-                    const occurrenceDate = String(exception.occurrence_date).slice(0, 10);
-
-                    if (!exceptionsByAppointment.has(appointmentId)) {
-                        exceptionsByAppointment.set(appointmentId, new Map());
-                    }
-
-                    exceptionsByAppointment
-                        .get(appointmentId)!
-                        .set(occurrenceDate, exception);
-                }
-            }
-        }
-
-        const rows =
-            start_date && end_date
-                ? expandRecurringAppointments(
-                    result.rows,
-                    String(start_date),
-                    String(end_date),
-                    exceptionsByAppointment
-                )
-                : result.rows;
-
-        const appointments = await enrichAppointmentsWithMembers(
-            rows,
-            req.userId!
-        );
-
-        res.json({ success: true, data: appointments });
+        res.json({ success: true, data: await listAppointments(req.userId!, start_date, end_date) });
     } catch (error) {
         console.error('Get appointments error:', error);
         res.status(500).json({ success: false, error: 'Internal server error' });
@@ -191,6 +230,7 @@ router.post('/', async (req: AuthRequest, res) => {
             recurrence_frequency,
             recurrence_interval,
             recurrence_until,
+            recurrence_weekdays,
             color,
             is_all_day,
         } = req.body;
@@ -234,11 +274,11 @@ router.post('/', async (req: AuthRequest, res) => {
                 user_id, title, description, start_time, end_time, location,
                 family_member_ids, reminder_30min, reminder_1hour, notes,
                 recurrence_frequency, recurrence_interval, recurrence_until, color,
-                is_all_day, reminder_minutes
+                is_all_day, reminder_minutes, recurrence_weekdays
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10,
-                $11, $12, $13, $14, $15, $16::integer[]
+                $11, $12, $13, $14, $15, $16::integer[], $17::integer[]
             ) RETURNING *`,
             [
                 req.userId,
@@ -257,6 +297,8 @@ router.post('/', async (req: AuthRequest, res) => {
                 normalizeAppointmentColor(color),
                 Boolean(is_all_day),
                 reminderMinutes,
+                // Chosen weekdays only mean something for a weekly series.
+                recurrenceFrequency === 'weekly' ? normalizeRecurrenceWeekdays(recurrence_weekdays) : null,
             ]
         );
 
@@ -302,6 +344,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
             recurrence_frequency,
             recurrence_interval,
             recurrence_until,
+            recurrence_weekdays,
             color,
             is_all_day,
         } = body;
@@ -382,6 +425,14 @@ router.put('/:id', async (req: AuthRequest, res) => {
                 pushUpdate('recurrence_interval', 1);
                 pushUpdate('recurrence_until', null);
             }
+            // Weekdays belong to a weekly series: any other frequency drops them.
+            if (frequency !== 'weekly') {
+                pushUpdate('recurrence_weekdays', null);
+            }
+        }
+
+        if (recurrence_weekdays !== undefined && (recurrence_frequency === undefined || recurrence_frequency === 'weekly')) {
+            pushUpdate('recurrence_weekdays', normalizeRecurrenceWeekdays(recurrence_weekdays));
         }
 
         if (recurrence_interval !== undefined && recurrence_frequency !== 'none') {

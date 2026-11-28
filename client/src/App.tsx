@@ -16,6 +16,7 @@ import ShoppingList from './pages/ShoppingList';
 import Tasks from './pages/Tasks';
 import Homework from './pages/Homework';
 import Rewards from './pages/Rewards';
+import Pantry from './pages/Pantry';
 import Calendar from './pages/Calendar';
 import Planning from './pages/Planning';
 import Recipes from './pages/Recipes';
@@ -23,6 +24,7 @@ import MealPlanning from './pages/MealPlanning';
 import Budget from './pages/Budget';
 import Family from './pages/Family';
 import Settings from './pages/Settings';
+import More from './pages/More';
 import Join from './pages/Join';
 import Integrations from './pages/Integrations';
 import FamilyBoard from './pages/FamilyBoard';
@@ -63,7 +65,7 @@ function App() {
 
     // The identity provider sends the browser back here, signed in or not.
     if (location.pathname === '/auth/callback') {
-        return <SsoCallback onDone={(path) => navigate(path, { replace: true })} />;
+        return <SsoCallback key={location.search} onDone={(path) => navigate(path, { replace: true })} />;
     }
 
     if (!isAuthenticated) {
@@ -94,9 +96,11 @@ function App() {
                 <Route path="/planning" element={moduleRoute('planning', <Planning />)} />
                 <Route path="/recipes" element={moduleRoute('recipes', <Recipes />)} />
                 <Route path="/meal-planning" element={moduleRoute('meals', <MealPlanning />)} />
+                <Route path="/pantry" element={moduleRoute('pantry', <Pantry />)} />
                 <Route path="/budget" element={moduleRoute('budget', <Budget />)} />
                 <Route path="/family" element={<Family />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/more" element={<More />} />
                 <Route path="/integrations" element={moduleRoute('integrations', <Integrations />)} />
                 <Route path="/join" element={<Join />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

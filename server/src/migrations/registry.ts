@@ -240,4 +240,146 @@ export const coreMigrations: readonly Migration[] = [
             'CREATE INDEX idx_oidc_flows_expires_at ON oidc_flows(expires_at)',
         ],
     },
+    {
+        // Display links: a stable address that shows the family's day without
+        // signing in, for a screen that cannot (e-paper frame, e-reader). A
+        // family has several, each with a name and revocable on its own. The
+        // token is kept readable, like users.calendar_token, so that Settings
+        // can show the address again. locale is the language and region the
+        // page is written in, taken from whoever created the link.
+        id: 'core/0009-display-links',
+        statements: [
+            `CREATE TABLE display_links (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name VARCHAR(80) NOT NULL,
+                token VARCHAR(64) NOT NULL UNIQUE,
+                locale VARCHAR(35) NOT NULL,
+                created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                last_used_at TIMESTAMPTZ
+            )`,
+            'CREATE INDEX idx_display_links_user ON display_links(user_id)',
+        ],
+    },
+    {
+        // Personal API tokens (lib/apiTokens): a long-lived credential for
+        // another program. user_id is the family (moved on ownership transfer,
+        // like the data), created_by the parent account the token acts as.
+        // Only the SHA-256 of the secret is kept; token_prefix is how the
+        // secret starts, so that Settings can tell tokens apart.
+        id: 'core/0010-api-tokens',
+        statements: [
+            `CREATE TABLE api_tokens (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name VARCHAR(80) NOT NULL,
+                token_hash CHAR(64) NOT NULL UNIQUE,
+                token_prefix VARCHAR(12) NOT NULL,
+                scope VARCHAR(5) NOT NULL CHECK (scope IN ('read', 'write')),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                last_used_at TIMESTAMPTZ
+            )`,
+            'CREATE INDEX idx_api_tokens_user ON api_tokens(user_id)',
+        ],
+    },
+    {
+        // The family's time zone (lib/timeZone), an IANA name such as
+        // Europe/Paris. Family-wide, so it is read on the owner's row; NULL
+        // means the zone the server runs in, as before.
+        id: 'core/0011-family-timezone',
+        statements: ['ALTER TABLE users ADD COLUMN timezone VARCHAR(64)'],
+    },
+    {
+        // Outgoing webhooks (lib/webhooks): addresses told when the family's
+        // data changes. user_id is the family, like the data. The address and
+        // the signing secret are encrypted together in encrypted_target; only
+        // the host is kept readable, for Settings. events is a JSON list of
+        // entity names, empty for all. A webhook that keeps failing is
+        // switched off (enabled), with the last outcome kept for Settings.
+        id: 'core/0012-webhooks',
+        statements: [
+            `CREATE TABLE webhooks (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+                name VARCHAR(80) NOT NULL,
+                url_host VARCHAR(255) NOT NULL,
+                encrypted_target TEXT NOT NULL,
+                events TEXT NOT NULL DEFAULT '[]',
+                enabled BOOLEAN NOT NULL DEFAULT true,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                last_delivery_at TIMESTAMPTZ,
+                last_status INTEGER,
+                last_error VARCHAR(200),
+                failure_count INTEGER NOT NULL DEFAULT 0
+            )`,
+            'CREATE INDEX idx_webhooks_user ON webhooks(user_id)',
+        ],
+    },
+    {
+        // Birthdays (lib/birthdays) are worked out from the dates of birth and
+        // stored nowhere. This only remembers that a family was told about a
+        // member's birthday in a given year, so that it is told once.
+        id: 'core/0013-birthday-notices',
+        statements: [
+            `CREATE TABLE birthday_notice_log (
+                family_member_id UUID NOT NULL REFERENCES family_members(id) ON DELETE CASCADE,
+                year INTEGER NOT NULL,
+                sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                PRIMARY KEY (family_member_id, year)
+            )`,
+        ],
+    },
+    {
+        // The pantry (routes/pantry): what the family has at home. user_id is
+        // the family, like the rest of its data. location is one of fridge,
+        // freezer, cupboard, other; barcode holds the digits of a scanned
+        // product, kept so that the next pack is recognised.
+        id: 'core/0014-pantry',
+        statements: [
+            `CREATE TABLE pantry_items (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name VARCHAR(255) NOT NULL,
+                quantity DECIMAL(10, 2),
+                unit VARCHAR(50),
+                location VARCHAR(20) NOT NULL DEFAULT 'cupboard',
+                expires_on DATE,
+                barcode VARCHAR(20),
+                notes TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )`,
+            'CREATE INDEX idx_pantry_items_user ON pantry_items(user_id)',
+        ],
+    },
+    {
+        // Single sign-on from the Android app: the sign-in happens in the
+        // phone's browser, and the callback has to hand the one-time code back
+        // to the app (a link of its own scheme) instead of the web address.
+        id: 'core/0015-oidc-native',
+        statements: [
+            'ALTER TABLE oidc_flows ADD COLUMN native BOOLEAN NOT NULL DEFAULT false',
+        ],
+    },
+    {
+        // Weekly planning, every N weeks: an entry repeats every week (1) or
+        // every repeat_weeks weeks, counted from repeat_from, the date of its
+        // first occurrence. An entry of one date (specific_date) ignores both.
+        id: 'core/0016-planning-repeat-weeks',
+        statements: [
+            'ALTER TABLE schedule_entries ADD COLUMN repeat_weeks INTEGER NOT NULL DEFAULT 1 CHECK (repeat_weeks BETWEEN 1 AND 52)',
+            'ALTER TABLE schedule_entries ADD COLUMN repeat_from DATE',
+        ],
+    },
+    {
+        // A weekly appointment on chosen weekdays (Monday to Friday, the
+        // weekend...): ISO weekdays, 1 = Monday. Null: the weekday it starts on.
+        id: 'core/0017-appointment-weekdays',
+        statements: [
+            'ALTER TABLE appointments ADD COLUMN recurrence_weekdays INTEGER[]',
+        ],
+    },
 ];

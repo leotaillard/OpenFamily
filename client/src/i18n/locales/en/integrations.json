@@ -82,5 +82,52 @@
       "keyLabel": "API key",
       "keyPlaceholder": "From Immich > Account settings > API keys"
     }
+  },
+  "outside": {
+    "title": "Also connects with",
+    "subtitle": "Set up from the other app, or in Settings.",
+    "items": {
+      "gladys": {
+        "name": "Gladys Assistant",
+        "desc": "The family calendar, the shopping list and the tasks in Gladys, the open-source home assistant. Installed from the Gladys integration store, with an API token made in Settings."
+      },
+      "api": {
+        "name": "Home Assistant, n8n, scripts",
+        "desc": "A documented API, personal tokens and webhooks: your automations read the family's day and add to its lists."
+      },
+      "calendars": {
+        "name": "Google Calendar, Apple Calendar, Outlook",
+        "desc": "Subscribe to the family calendar from any calendar app, or follow theirs in OpenFamily."
+      },
+      "displays": {
+        "name": "E-paper frames and wall screens",
+        "desc": "A page of the family's day that needs no sign-in, for an e-paper frame, an e-reader or any screen."
+      },
+      "ai": {
+        "name": "Ollama and AI providers",
+        "desc": "An optional assistant, with a local model or an OpenAI-compatible, Anthropic Claude or Google Gemini API."
+      },
+      "sso": {
+        "name": "Single sign-on",
+        "desc": "Sign in with Authentik, Keycloak, Pocket ID or any OpenID Connect provider. Set up on the server."
+      }
+    }
+  },
+  "immichPhotos": {
+    "title": "Photos on the kiosk",
+    "hint": "Which photos the kiosk and its screensaver may show.",
+    "sources": {
+      "all": "All photos",
+      "favorites": "Favourites",
+      "albums": "Albums"
+    },
+    "noAlbums": "This Immich has no album yet.",
+    "unnamed": "Untitled album",
+    "pickOne": "Choose at least one album.",
+    "saved": "Saved.",
+    "error": "Could not be saved. Try again.",
+    "unreachable": "Immich cannot be reached right now.",
+    "gone_one": "One chosen album no longer exists in Immich.",
+    "gone_other": "{{count}} chosen albums no longer exist in Immich."
   }
 }

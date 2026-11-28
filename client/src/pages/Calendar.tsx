@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { api } from '../lib/api';
 import { apiBase } from '../lib/serverConfig';
-import { Plus, ChevronLeft, ChevronRight, Calendar as CalendarIcon, Edit2, Trash2, MapPin, Clock, CalendarPlus, Copy, Check, RefreshCw, Search, X } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, Calendar as CalendarIcon, Edit2, Trash2, MapPin, Clock, CalendarPlus, Copy, Check, RefreshCw, Search, X, Cake } from 'lucide-react';
 import { Card, CardContent, Button, Dialog, Input, Textarea, Badge, Select, DatePicker } from '../components/ui';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths, startOfWeek, endOfWeek, startOfDay, endOfDay } from 'date-fns';
-import { dateLocale, formatTime, orderIsoWeekdays, weekStartsOn } from '../i18n/format';
+import { dateLocale, formatTime, orderIsoWeekdays, weekStartsOn, datePattern } from '../i18n/format';
+import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useCategories } from '../hooks/useCategories';
@@ -24,6 +25,8 @@ interface Appointment {
     recurrence_frequency?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
     recurrence_interval?: number;
     recurrence_until?: string;
+    /** A weekly series on chosen weekdays, Monday = 1. */
+    recurrence_weekdays?: number[] | null;
     title: string;
     description?: string;
     start_time: string;
@@ -42,6 +45,9 @@ interface Appointment {
     /** Set on events copied from a followed calendar (Google, Outlook...). */
     subscription_id?: string | null;
     subscription_name?: string | null;
+    /** A birthday, worked out by the server from a date of birth on the Family page. */
+    kind?: 'birthday';
+    birthday?: { member_id: string; name: string; age: number; birth_date: string };
 }
 
 interface FamilyMember {
@@ -195,6 +201,7 @@ const Calendar: React.FC = () => {
         recurrence_frequency: 'none' as 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly',
         recurrence_interval: 1,
         recurrence_until: '',
+        recurrence_weekdays: [] as number[],
     });
 
     const [recurrenceScopeAction, setRecurrenceScopeAction] = useState<{
@@ -204,6 +211,8 @@ const Calendar: React.FC = () => {
         returnToEditor: boolean;
     } | null>(null);
 
+    // A birthday that was tapped: shown, never edited.
+    const [birthdayShown, setBirthdayShown] = useState<Appointment | null>(null);
     const [dayAction, setDayAction] = useState<{
         date: Date;
         appointments: Appointment[];
@@ -459,6 +468,7 @@ const Calendar: React.FC = () => {
                     delete payload.recurrence_frequency;
                     delete payload.recurrence_interval;
                     delete payload.recurrence_until;
+                    delete payload.recurrence_weekdays;
 
                     await api.put(
                         `/api/appointments/${appointment.id}/occurrences/${appointment.occurrence_date}`,
@@ -516,6 +526,12 @@ const Calendar: React.FC = () => {
     };
 
     const handleEdit = (appointment: Appointment) => {
+        // A birthday is not an appointment anyone typed: it comes from the
+        // Family page, and that is where its date is changed.
+        if (appointment.kind === 'birthday') {
+            setBirthdayShown(appointment);
+            return;
+        }
         setEditingAppointment(appointment);
         setEndManuallySet(Boolean(appointment.end_time));
         setFormData({
@@ -536,6 +552,7 @@ const Calendar: React.FC = () => {
             recurrence_until: appointment.recurrence_until
                 ? appointment.recurrence_until.slice(0, 10)
                 : '',
+            recurrence_weekdays: appointment.recurrence_weekdays ?? [],
         });
         setDialogOpen(true);
     };
@@ -586,6 +603,7 @@ const Calendar: React.FC = () => {
             recurrence_frequency: 'none',
             recurrence_interval: 1,
             recurrence_until: '',
+            recurrence_weekdays: [],
         });
     };
 
@@ -711,7 +729,7 @@ const Calendar: React.FC = () => {
     }
 
     return (
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="space-y-6">
             {error ? (
                 <div className="rounded-input border border-danger/30 bg-danger/10 px-4 py-3 text-caption text-danger">
                     {error}
@@ -792,7 +810,7 @@ const Calendar: React.FC = () => {
                                                 </div>
                                                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-body-sm text-muted-foreground">
                                                     <span>
-                                                        {format(new Date(apt.start_time), 'dd MMM yyyy', { locale: dateLocale() })} {formatTime(apt.start_time)}
+                                                        {format(new Date(apt.start_time), datePattern('dd MMM yyyy'), { locale: dateLocale() })} {formatTime(apt.start_time)}
                                                     </span>
                                                     {apt.location && (
                                                         <span>{apt.location}</span>
@@ -825,14 +843,16 @@ const Calendar: React.FC = () => {
             {/* Calendar Header */}
             <Card>
                 <CardContent className="p-3 sm:p-6">
-                    <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
-                        <h2 className="min-w-0 text-h2 font-semibold capitalize">
-                            {format(currentDate, 'MMMM yyyy', { locale: dateLocale() })}
+                    {/* The month stays whole: on a narrow phone the three buttons go below it. */}
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
+                        <h2 className="whitespace-nowrap text-h2 font-semibold capitalize">
+                            {format(currentDate, datePattern('MMMM yyyy'), { locale: dateLocale() })}
                         </h2>
-                        <div className="flex flex-shrink-0 gap-2">
+                        <div className="ml-auto flex flex-shrink-0 gap-2">
                             <Button
                                 variant="secondary"
                                 size="sm"
+                                className="px-2.5 sm:px-4"
                                 onClick={() => setCurrentDate(subMonths(currentDate, 1))}
                             >
                                 <ChevronLeft className="w-4 h-4" />
@@ -840,7 +860,7 @@ const Calendar: React.FC = () => {
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                className="whitespace-nowrap"
+                                className="px-3 sm:px-4"
                                 onClick={() => setCurrentDate(new Date())}
                             >
                                 {t('common:actions.today')}
@@ -848,6 +868,7 @@ const Calendar: React.FC = () => {
                             <Button
                                 variant="secondary"
                                 size="sm"
+                                className="px-2.5 sm:px-4"
                                 onClick={() => setCurrentDate(addMonths(currentDate, 1))}
                             >
                                 <ChevronRight className="w-4 h-4" />
@@ -926,10 +947,16 @@ const Calendar: React.FC = () => {
                                                     borderLeft: `3px solid ${apt.color || '#DC4A60'}`,
                                                 }}
                                             >
-                                                <div className="font-medium truncate">{apt.title}</div>
-                                                <div className="text-muted-foreground">
-                                                    {formatTime(apt.start_time)}
+                                                <div className="font-medium truncate">
+                                                    {apt.kind === 'birthday' && <Cake className="mr-0.5 inline h-3 w-3 align-[-2px]" aria-hidden="true" />}
+                                                    {apt.title}
                                                 </div>
+                                                {/* A birthday lasts the day: it has no hour to show. */}
+                                                {apt.kind !== 'birthday' && (
+                                                    <div className="text-muted-foreground">
+                                                        {formatTime(apt.start_time)}
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                         {dayAppointments.length > 3 && (
@@ -964,20 +991,28 @@ const Calendar: React.FC = () => {
                                         style={{ backgroundColor: apt.color || '#DC4A60' }}
                                     />
                                     <div className="flex-1 min-w-0">
-                                        <h4 className="font-semibold text-body mb-1 break-words">{apt.title}</h4>
+                                        <h4 className="font-semibold text-body mb-1 break-words">
+                                            {apt.kind === 'birthday' && <Cake className="mr-1.5 inline h-4 w-4 align-[-2px] text-primary" aria-hidden="true" />}
+                                            {apt.title}
+                                        </h4>
                                         <div className="flex flex-wrap items-center gap-3 text-body-sm text-muted-foreground">
                                             <div className="flex items-center gap-1">
                                                 <CalendarIcon className="w-4 h-4" />
-                                                {format(new Date(apt.start_time), 'dd MMM yyyy', { locale: dateLocale() })}
+                                                {format(new Date(apt.start_time), datePattern('dd MMM yyyy'), { locale: dateLocale() })}
                                                 {apt.end_time && !isSameDay(new Date(apt.start_time), new Date(apt.end_time)) && (
-                                                    <span> → {format(new Date(apt.end_time), 'dd MMM yyyy', { locale: dateLocale() })}</span>
+                                                    <span> → {format(new Date(apt.end_time), datePattern('dd MMM yyyy'), { locale: dateLocale() })}</span>
                                                 )}
                                             </div>
-                                            <div className="flex items-center gap-1">
-                                                <Clock className="w-4 h-4" />
-                                                {formatTime(apt.start_time)}
-                                                {apt.end_time && ` - ${formatTime(apt.end_time)}`}
-                                            </div>
+                                            {apt.kind !== 'birthday' && (
+                                                <div className="flex items-center gap-1">
+                                                    <Clock className="w-4 h-4" />
+                                                    {formatTime(apt.start_time)}
+                                                    {apt.end_time && ` - ${formatTime(apt.end_time)}`}
+                                                </div>
+                                            )}
+                                            {apt.kind === 'birthday' && apt.birthday && (
+                                                <div>{t('calendar:birthday.age', { count: apt.birthday.age })}</div>
+                                            )}
                                             {apt.location && (
                                                 <div className="flex items-center gap-1">
                                                     <MapPin className="w-4 h-4" />
@@ -985,7 +1020,7 @@ const Calendar: React.FC = () => {
                                                 </div>
                                             )}
                                         </div>
-                                        {(apt.family_members_data || []).length > 0 && (
+                                        {(apt.family_members_data || []).length > 0 && apt.kind !== 'birthday' && (
                                             <div className="mt-2 flex flex-wrap gap-1">
                                                 {(apt.family_members_data || []).map((m) => (
                                                     <Badge key={m.id} variant="primary">
@@ -996,10 +1031,12 @@ const Calendar: React.FC = () => {
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Button variant="ghost" size="sm" onClick={() => handleEdit(apt)}>
-                                            <Edit2 className="h-4 w-4" />
-                                        </Button>
-                                        {!apt.subscription_id && (
+                                        {apt.kind !== 'birthday' && (
+                                            <Button variant="ghost" size="sm" onClick={() => handleEdit(apt)}>
+                                                <Edit2 className="h-4 w-4" />
+                                            </Button>
+                                        )}
+                                        {!apt.subscription_id && apt.kind !== 'birthday' && (
                                             <Button variant="ghost" size="sm" onClick={() => { void handleDelete(apt); }}>
                                                 <Trash2 className="h-4 w-4 text-red-500" />
                                             </Button>
@@ -1015,6 +1052,30 @@ const Calendar: React.FC = () => {
                     </div>
                 </CardContent>
             </Card>
+
+            {/* A birthday: whose, which one, and where its date lives */}
+            <Dialog
+                open={Boolean(birthdayShown)}
+                onOpenChange={(open) => { if (!open) setBirthdayShown(null); }}
+                title={birthdayShown?.title ?? ''}
+                description={birthdayShown ? format(new Date(birthdayShown.start_time), 'PPPP', { locale: dateLocale() }) : ''}
+            >
+                <div className="space-y-4">
+                    <p className="flex items-center gap-2 text-body font-medium text-foreground">
+                        <Cake className="h-5 w-5 text-primary" aria-hidden="true" />
+                        {t('calendar:birthday.age', { count: birthdayShown?.birthday?.age ?? 0 })}
+                    </p>
+                    <p className="text-body-sm text-muted-foreground">{t('calendar:birthday.notice')}</p>
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <Button type="button" variant="secondary" onClick={() => setBirthdayShown(null)}>
+                            {t('common:actions.close')}
+                        </Button>
+                        <Button type="button" onClick={() => navigate('/family')}>
+                            {t('calendar:birthday.openFamily')}
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
 
             {/* Dialog */}
             <Dialog
@@ -1142,6 +1203,7 @@ const Calendar: React.FC = () => {
                                             recurrence_frequency: value as 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly',
                                             recurrence_interval: 1,
                                             recurrence_until: value === 'none' ? '' : prev.recurrence_until,
+                                            recurrence_weekdays: value === 'weekly' ? prev.recurrence_weekdays : [],
                                         }))
                                     }
                                     options={[
@@ -1187,6 +1249,54 @@ const Calendar: React.FC = () => {
                                             </span>
                                         </div>
                                     </div>
+
+                                    {formData.recurrence_frequency === 'weekly' && (
+                                        <div className="sm:col-span-2">
+                                            <p className="mb-1.5 text-label font-medium text-foreground">{t('calendar:form.repeatOn')}</p>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {orderIsoWeekdays([1, 2, 3, 4, 5, 6, 7]).map((isoDay) => {
+                                                    const chosen = formData.recurrence_weekdays.includes(isoDay);
+                                                    return (
+                                                        <button
+                                                            key={isoDay}
+                                                            type="button"
+                                                            role="checkbox"
+                                                            aria-checked={chosen}
+                                                            onClick={() => setFormData((prev) => ({
+                                                                ...prev,
+                                                                recurrence_weekdays: chosen
+                                                                    ? prev.recurrence_weekdays.filter((d) => d !== isoDay)
+                                                                    : [...prev.recurrence_weekdays, isoDay].sort((a, b) => a - b),
+                                                            }))}
+                                                            className={cn(
+                                                                'min-h-9 min-w-11 whitespace-nowrap rounded-pill border px-3 py-1 text-caption transition-colors',
+                                                                chosen
+                                                                    ? 'border-primary bg-primary-soft text-primary'
+                                                                    : 'border-border bg-card text-foreground hover:border-border-strong',
+                                                            )}
+                                                        >
+                                                            {weekDaysRaw[isoDay - 1]}
+                                                        </button>
+                                                    );
+                                                })}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setFormData((prev) => ({ ...prev, recurrence_weekdays: [1, 2, 3, 4, 5] }))}
+                                                    className="min-h-9 whitespace-nowrap rounded-pill px-3 py-1 text-caption text-primary hover:underline"
+                                                >
+                                                    {t('calendar:form.repeatWeekdays')}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setFormData((prev) => ({ ...prev, recurrence_weekdays: [6, 7] }))}
+                                                    className="min-h-9 whitespace-nowrap rounded-pill px-3 py-1 text-caption text-primary hover:underline"
+                                                >
+                                                    {t('calendar:form.repeatWeekend')}
+                                                </button>
+                                            </div>
+                                            <p className="mt-1.5 text-micro text-muted-foreground">{t('calendar:form.repeatOnHint')}</p>
+                                        </div>
+                                    )}
 
                                     <DatePicker
                                         label={t('calendar:form.repeatUntil')}
@@ -1384,7 +1494,7 @@ const Calendar: React.FC = () => {
                 }}
                 title={
                     dayAction
-                        ? format(dayAction.date, 'EEEE, MMMM d, yyyy', { locale: dateLocale() })
+                        ? format(dayAction.date, 'PPPP', { locale: dateLocale() })
                         : ''
                 }
                 description={

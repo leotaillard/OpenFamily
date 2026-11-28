@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { query } from '../db';
 import { authMiddleware, AuthRequest, requireParent } from '../middleware/auth';
-import { isLanguage, LANGUAGES } from '../lib/languages';
+import { isLanguageCode } from '../lib/languages';
+import { canonicalTimeZone, forgetFamilyTimeZones, isTimeZone, serverTimeZone } from '../lib/timeZone';
 
 const router = Router();
 
@@ -18,11 +19,16 @@ export const TOGGLEABLE_MODULES = [
     'kiosk',
     'notes',
     'ai',
+    'pantry',
 ] as const;
 
 // Dashboard widgets, in default display order. 'quick' is the shopping/budget/
-// tasks quick-access card row; 'agenda' carries the day/week toggle.
-export const DASHBOARD_WIDGETS = ['stats', 'agenda', 'planning', 'quick', 'notes'] as const;
+// tasks quick-access card row; 'agenda' carries the day/week toggle. The small
+// cards (tasks, meals, shopping, birthdays, pantry) each list a few lines of
+// what is coming. 'quick' repeats figures the page already gives twice: it is
+// hidden until someone asks for it.
+export const DASHBOARD_WIDGETS = ['stats', 'agenda', 'tasks', 'meals', 'shopping', 'birthdays', 'pantry', 'planning', 'quick', 'notes'] as const;
+const HIDDEN_BY_DEFAULT: readonly DashboardWidget[] = ['quick'];
 export type DashboardWidget = typeof DASHBOARD_WIDGETS[number];
 
 export interface DashboardPrefs {
@@ -34,21 +40,41 @@ export interface DashboardPrefs {
 const isWidget = (v: unknown): v is DashboardWidget =>
     typeof v === 'string' && (DASHBOARD_WIDGETS as readonly string[]).includes(v);
 
+/**
+ * A saved order, completed with the widgets it does not know: each one goes
+ * right after the nearest widget that comes before it by default and that the
+ * order already holds. A layout saved before the small cards existed thus
+ * gets them under the agenda, where they belong, not at the foot of the page.
+ */
+export const completeWidgetOrder = (order: DashboardWidget[]): DashboardWidget[] => {
+    const complete = [...order];
+    DASHBOARD_WIDGETS.forEach((widget, index) => {
+        if (complete.includes(widget)) return;
+        let at = 0;
+        for (let before = index - 1; before >= 0; before -= 1) {
+            const position = complete.indexOf(DASHBOARD_WIDGETS[before]);
+            if (position !== -1) {
+                at = position + 1;
+                break;
+            }
+        }
+        complete.splice(at, 0, widget);
+    });
+    return complete;
+};
+
 // Parse the JSON text stored in users.dashboard_prefs into a complete, valid
-// prefs object. Unknown widgets are dropped, missing ones appended in default
-// order, so the dashboard always knows where every widget goes.
+// prefs object. Unknown widgets are dropped and missing ones put in their
+// place, so the dashboard always knows where every widget goes.
 export const parseDashboardPrefs = (raw: unknown): DashboardPrefs => {
-    const defaults: DashboardPrefs = { order: [...DASHBOARD_WIDGETS], hidden: [], agendaView: 'day' };
+    const defaults: DashboardPrefs = { order: [...DASHBOARD_WIDGETS], hidden: [...HIDDEN_BY_DEFAULT], agendaView: 'day' };
     if (typeof raw !== 'string' || raw.trim() === '') return defaults;
     try {
         const parsed = JSON.parse(raw) as Partial<DashboardPrefs> | null;
         if (!parsed || typeof parsed !== 'object') return defaults;
 
         const order = Array.isArray(parsed.order) ? parsed.order.filter(isWidget) : [];
-        const dedupedOrder = Array.from(new Set(order));
-        for (const widget of DASHBOARD_WIDGETS) {
-            if (!dedupedOrder.includes(widget)) dedupedOrder.push(widget);
-        }
+        const dedupedOrder = completeWidgetOrder(Array.from(new Set(order)));
 
         const hidden = Array.isArray(parsed.hidden)
             ? Array.from(new Set(parsed.hidden.filter(isWidget)))
@@ -81,13 +107,15 @@ export const parseDisabledModules = (raw: unknown): string[] => {
 
 // Update the authenticated user's preferred language (used for the UI and for
 // server-generated notifications such as appointment reminders).
-// PUT /api/auth/language - body: { "language": "fr" | "en" | "pt" | "ru" | "zh" | "es" | "de" }
+// PUT /api/auth/language - body: { "language": "fr" } (a two or three letter code)
+// A language the interface has and the server does not yet is kept all the
+// same: what the server writes to that person is then in English.
 router.put('/language', authMiddleware, async (req: AuthRequest, res) => {
     try {
         const { language } = req.body as { language?: unknown };
 
-        if (!isLanguage(language)) {
-            return res.status(400).json({ success: false, error: `Invalid language. Supported values: ${LANGUAGES.join(', ')}` });
+        if (!isLanguageCode(language)) {
+            return res.status(400).json({ success: false, error: 'Invalid language: a two or three letter code is expected, such as "fr" or "en"' });
         }
 
         // actualUserId: the preference belongs to the logged-in member, not the family owner.
@@ -130,6 +158,46 @@ router.put('/regional-preferences', authMiddleware, async (req: AuthRequest, res
         return res.json({ success: true, data: { user: result.rows[0] } });
     } catch (error) {
         console.error('Update regional preferences error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
+// The family's time zone (lib/timeZone): where its wall-clock times are read
+// to send reminders, to know which day a display shows and to tell other
+// calendars when an event starts. Family-wide, so it lives on the owner's row;
+// null means "the one the server runs in".
+const timeZoneAnswer = (family: string | null) => ({
+    timezone: family ?? serverTimeZone(),
+    family_timezone: family,
+    server_timezone: serverTimeZone(),
+});
+
+// GET /api/auth/timezone → { timezone, family_timezone, server_timezone }
+router.get('/timezone', authMiddleware, async (req: AuthRequest, res) => {
+    try {
+        const result = await query('SELECT timezone FROM users WHERE id = $1', [req.userId]);
+        const stored = result.rows[0]?.timezone;
+        return res.json({ success: true, data: timeZoneAnswer(isTimeZone(stored) ? stored : null) });
+    } catch (error) {
+        console.error('Get time zone error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
+// PUT /api/auth/timezone - body: { "timezone": "Europe/Paris" | null } (parents)
+router.put('/timezone', authMiddleware, requireParent, async (req: AuthRequest, res) => {
+    try {
+        const raw = (req.body ?? {}).timezone;
+        const cleared = raw === null || raw === '';
+        if (!cleared && !isTimeZone(raw)) {
+            return res.status(400).json({ success: false, error: 'invalid_timezone' });
+        }
+        const zone = cleared ? null : canonicalTimeZone(raw);
+        await query('UPDATE users SET timezone = $1 WHERE id = $2', [zone, req.userId]);
+        forgetFamilyTimeZones();
+        return res.json({ success: true, data: timeZoneAnswer(zone) });
+    } catch (error) {
+        console.error('Update time zone error:', error);
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });

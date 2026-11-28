@@ -1,28 +1,28 @@
-# OpenFamily — Roadmap
+# OpenFamily roadmap
 
 This document tracks larger ideas that are not yet implemented, and records decisions
 about features that were considered. It is not a commitment or a schedule: priorities
-can shift based on feedback — issues and discussions are welcome.
+can shift based on feedback: issues and discussions are welcome.
 
 ## Shipped
 
-- **Family command center / kiosk display** *(v1.1, expanded in v1.2)* — full-screen
+- **Family command center / kiosk display** *(v1.1, expanded in v1.2)*: full-screen
   view for a wall tablet (fridge / hallway): today's shared calendar, meals, tasks,
   who's where. v1.2 added weather (Open-Meteo), an optional Immich photo background,
   a shopping panel and touch interactions (tap to complete/check).
-- **Kids mode with chores → allowance** *(v1.2)* — points on tasks, parent approval
+- **Kids mode, from chores to an allowance** *(v1.2)*: points on tasks, parent approval
   flow, pocket-money page (balances, streaks, adjust/redeem), savings goals with
   progress bars and a dedicated kid view.
-- **Local-first AI assistant** *(v1.2, first slice)* — provider abstraction
+- **Local-first AI assistant** *(v1.2, first slice)*: provider abstraction
   (Ollama / OpenAI-compatible / Anthropic / Google Gemini, bring-your-own-key, keys encrypted at
   rest): natural-language input (Ctrl+K) that turns a sentence into tasks,
   appointments, shopping items or budget entries, and automatic weekly dinner
   suggestions from the recipe library.
-- **Recipe import from URL** *(v1.2)* — paste a link, the server parses the
+- **Recipe import from URL** *(v1.2)*: paste a link, the server parses the
   schema.org/Recipe JSON-LD and prefills the recipe form.
-- **Recipes → shopping list** *(v1.2)* — aggregate the displayed week's ingredients
+- **From recipes to the shopping list** *(v1.2)*: aggregate the displayed week's ingredients
   into the shopping list, with deduplication and review before adding.
-- **Family sticky notes** *(v1.2)* — digital fridge notes with colors and expiry,
+- **Family sticky notes** *(v1.2)*: digital fridge notes with colors and expiry,
   shown on the Dashboard and the Kiosk in realtime.
 - **Password reset by email** *(v1.5)*: one-time link valid for 60 minutes; only
   the token's SHA-256 is stored, the response never reveals whether an address is
@@ -93,45 +93,113 @@ can shift based on feedback — issues and discussions are welcome.
 - **Home Assistant to-do lists** *(v1.9)*: the configured list is synced even
   when Home Assistant's legacy shopping list is still around. Contributed by
   @sawmans.
-- **Single sign-on** *(next release)*: sign in with your own OpenID Connect
+- **Single sign-on** *(v2.0)*: sign in with your own OpenID Connect
   provider (Authentik, Keycloak, Pocket ID...), link it to an existing account,
   or run an SSO-only server. "Sign out of all devices" in Settings, and removing
   someone from the family now signs them out everywhere. Android follows later.
+  Contributed by @macdows.
+- **An API for other programs** *(v2.0)*: personal API tokens, read-only or
+  read-and-write, made and revoked in Settings; webhooks that call Home
+  Assistant, n8n or a script when the family's data changes, each call signed;
+  a guide ([API.md](API.md)) and an OpenAPI description served by the server
+  itself.
+- **Gladys Assistant integration** *(v2.0)*: the family calendar, the shopping
+  list and the tasks in Gladys, the open-source home assistant: dashboard
+  widgets, scene actions and triggers. Published in the Gladys integration
+  store, from [its own repository](https://github.com/NexaFlowFrance/gladys-openfamily).
+- **Display links** *(v2.0)*: a stable address that shows the family's day
+  without signing in, for an e-paper frame, an e-reader or any screen that
+  cannot log in. Asked for by @Altomb.
+- **Kiosk, one tap away and with a screensaver** *(v2.0)*: a shortcut in the top
+  bar, then photos from Immich or a moving clock after a while without a touch,
+  for screens left on all day; the weather in °C or °F. Asked for by
+  @GingerZero and @khxmxle.
+- **A time zone per family** *(v2.0)*: chosen in Settings instead of assumed
+  from the server. Reminders, display links and the calendar feed follow it,
+  and the feed now carries every occurrence of a recurring appointment.
+- **Catalan interface** *(v2.0)*: the eighth language. Contributed by
+  @giro-dev.
+- **Several Home Assistant lists** *(v2.0)*: more than one to-do list can be
+  imported. Asked for by @bino277.
+- **Install in one command** *(v2.1)*: one image,
+  `ghcr.io/nexaflowfrance/openfamily`, holds the interface, the API and the
+  database, for amd64 and arm64. Nothing to configure: its secrets are
+  generated on the first start and kept with the data. Definitions for Unraid,
+  CasaOS, Runtipi, Umbrel and Home Assistant are built on it
+  ([packaging](packaging/README.md)).
+- **A bottom bar made for the phone** *(v2.1)*: home, calendar, tasks and
+  shopping under the thumb, and every other section behind "More", laid out
+  like the apps of a home screen.
+- **The family's time zone without asking** *(v2.1)*: a new family takes the
+  time zone of the browser that creates it.
+- **Birthdays** *(v2.2)*: a family member with a date of birth has a birthday
+  in the calendar every year, with the age reached, wherever the calendar is
+  shown: the app, the kiosk, a display link, the calendar feed, the API. The
+  family is told on the morning of the day.
+- **Pantry** *(v2.2)*: what is at home, by place, with use-by dates and what
+  to eat first, and one tap to the shopping list. A barcode names a product:
+  typed, read by a handheld scanner, or scanned with the camera where the
+  browser can, with Open Food Facts behind it.
+- **A door open to contributors** *(v2.2)*: a language no longer has to be
+  complete to be merged, the app shows the rest in English; guides for
+  [contributing](CONTRIBUTING.md) and [translating](TRANSLATING.md), issue
+  forms, and GitHub Discussions.
+- **A new look, and yours to adjust** *(v2.3)*: a navigation bar at the bottom,
+  on the left or on the right, or the sidebar; a neutral dark theme; a home
+  page that shows tasks, meals, shopping, birthdays and the pantry; an accent
+  colour, corner style and text size per device; a short setup on first
+  launch; pages that use the width of the screen.
+- **In the app catalog of home servers** *(v2.3)*: Home Assistant, Umbrel,
+  CasaOS and ZimaOS, Runtipi and Unraid install OpenFamily from a repository
+  each.
+- **Recurring tasks that come back** *(v2.3)*: a daily, weekly or monthly task
+  is to do again at its next occurrence, and earns its points again.
+- **More ways to repeat** *(v2.3)*: a planning entry every N weeks, with
+  alternate weeks sharing an hour; a weekly appointment on chosen weekdays.
+- **Single sign-on in the Android app** *(v2.3)*: the sign-in happens in the
+  phone's browser and comes back to the app.
+- **Immich albums on the kiosk** *(v2.3)*: all photos, the favourites, or
+  chosen albums.
+- **Japanese** *(v2.3)*: the interface, the server's texts and the guides,
+  contributed by Hyd3-14; dates in Chinese and Japanese order.
 
 ## Under consideration
 
-- **More languages** — the interface is available in English, French, German,
-  Portuguese, Russian, Spanish and Simplified Chinese. The i18n infrastructure is in place
-  (namespaced JSON locales); the goal is to add Italian, Dutch and more,
-  ideally through a community translation workflow (e.g. Weblate). Contributions
-  welcome.
+- **More languages**: the interface is available in English, French, German,
+  Portuguese, Russian, Spanish, Catalan, Simplified Chinese and Japanese. The i18n
+  infrastructure is in place (namespaced JSON locales); the goal is to add
+  Italian, Dutch and more, ideally through a community translation workflow
+  (e.g. Weblate). Contributions welcome.
 - **Two-way Google Calendar / CalDAV sync** (today: one-way from Nextcloud or any
   iCal address, including Google, plus iCal export). CalDAV two-way first (covers Nextcloud, iCloud, Fastmail), Google later
   (OAuth verification burden).
-- **Self-hosted family location** — private location sharing via OwnTracks /
+- **Self-hosted family location**: private location sharing via OwnTracks /
   Traccar / Home Assistant `device_tracker`, plus geo-reminders ("you're near the
   supermarket, 5 items on the list"). Would replace the static planning on the
   Kiosk "who's where".
-- **AI assistant, next slices** — receipt photo → budget entries and dish photo →
+- **AI assistant, next slices**: receipt photo to budget entries and dish photo to
   recipe (needs a vision-capable model), streaming responses, per-member rate limits.
-- **Barcode scanning & native pantry** — camera (PWA) + OpenFoodFacts for shopping
-  and pantry; expiry dates with "use it up" recipe suggestions; connects to Grocy
-  for those who have it, works standalone otherwise.
-- **Offline mode** — the PWA currently needs a network connection; the goal is
+- **Pantry, next steps**: "use it up" recipe suggestions from what is about to
+  expire, barcodes on the shopping list, camera scanning in the Android app
+  and on browsers without a barcode detector, a link with Grocy for those who
+  have it.
+- **Offline mode**: the PWA currently needs a network connection; the goal is
   read access to today's data (calendar, lists, meals) when offline, then queued
   writes with background sync.
-- **Weekly family digest** — an optional email or notification every Sunday
+- **Weekly family digest**: an optional email or notification every Sunday
   evening summarizing the week ahead: appointments, chores, meals, budget status.
-- **Scheduled backups** — automatic, recurring export of the family data
+- **Scheduled backups**: automatic, recurring export of the family data
   (JSON/SQL) to a local folder, S3-compatible storage or WebDAV, with retention.
-- **Deeper Home Assistant integration** — beyond the shopping-list sync: expose
-  appointments and tasks as HA calendars/sensors so they can drive automations
-  (e.g. light up when a chore is due).
-- **Guest access** — a temporary, limited account or share link for a babysitter
+- **Deeper Home Assistant integration**: beyond the list sync, an integration
+  on the Home Assistant side that mirrors the one for Gladys Assistant, with the
+  calendar, the lists and the tasks as Home Assistant entities that can drive
+  automations (e.g. light up when a chore is due). The API tokens, webhooks and
+  documented API of v2.0 are what it will be built on.
+- **Guest access**: a temporary, limited account or share link for a babysitter
   or grandparents (today's schedule, emergency contacts), and public temporary
   shopping-list links for a partner without an account.
 
-## Pronote / EcoleDirecte (deferred — no official free API)
+## Pronote / EcoleDirecte (deferred: no official free API)
 
 There is **no official, free, public API** for either service.
 
@@ -140,7 +208,7 @@ There is **no official, free, public API** for either service.
   whenever Pronote changes, and sit in a legal/ToS grey area (the vendor has historically
   been hostile to scraping). Precedent: the Home Assistant Pronote integration uses
   `pronotepy`.
-- **EcoleDirecte**: same situation — only an unofficial, community-maintained API.
+- **EcoleDirecte**: same situation, with only an unofficial, community-maintained API.
 
 **Decision:** not a pillar feature for now. If pursued later, it should be an **optional,
 clearly-labelled "best-effort / unsupported" integration**, server-side (credentials +

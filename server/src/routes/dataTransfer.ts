@@ -7,7 +7,7 @@ import { withTextLines } from '../lib/recipeLines';
 import { OPENFAMILY_VERSION } from '../version';
 import { cleanContent, cleanImage, cleanLink } from '../lib/postFields';
 import { cleanImageUrl } from '../lib/recipeImage';
-import { isLanguage } from '../lib/languages';
+import { isLanguageCode } from '../lib/languages';
 
 const PORTABLE_FORMAT = 'openfamily-portable';
 const PORTABLE_VERSION = '2.0';
@@ -69,12 +69,12 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
         'id', 'title', 'description', 'start_time', 'end_time', 'location',
         'family_member_ids', 'reminder_30min', 'reminder_1hour', 'reminder_minutes', 'notes',
         'caldav_uid', 'recurrence_frequency', 'recurrence_interval',
-        'recurrence_until', 'color', 'is_all_day', 'created_at', 'updated_at',
+        'recurrence_until', 'recurrence_weekdays', 'color', 'is_all_day', 'created_at', 'updated_at',
     ]),
     schedule_entries: new Set([
         'id', 'family_member_id', 'schedule_type', 'title', 'day_of_week',
         'start_time', 'end_time', 'specific_date', 'location', 'notes',
-        'created_at', 'updated_at',
+        'repeat_weeks', 'repeat_from', 'created_at', 'updated_at',
     ]),
     reward_transactions: new Set([
         'id', 'member_id', 'task_id', 'points', 'type', 'note', 'created_at',
@@ -103,6 +103,10 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
     ]),
     family_posts: new Set([
         'id', 'author_user_id', 'content', 'image_url', 'link_url',
+        'created_at', 'updated_at',
+    ]),
+    pantry_items: new Set([
+        'id', 'name', 'quantity', 'unit', 'location', 'expires_on', 'barcode', 'notes',
         'created_at', 'updated_at',
     ]),
 };
@@ -271,6 +275,7 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
             kakeiboMonths,
             familyPosts,
             familyPostSeen,
+            pantryItems,
         ] = await Promise.all([
             query(
                 `SELECT currency, disabled_modules, custom_categories, kakeibo_pillars
@@ -337,6 +342,7 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
                  WHERE fp.user_id = $1`,
                 [userId]
             ),
+            query('SELECT * FROM pantry_items WHERE user_id = $1', [userId]),
         ]);
 
         const exportData = {
@@ -370,6 +376,7 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
             kakeibo_months: kakeiboMonths.rows,
             family_posts: familyPosts.rows,
             family_post_seen: familyPostSeen.rows,
+            pantry_items: pantryItems.rows,
         };
 
         return res.json({ success: true, data: exportData });
@@ -507,7 +514,7 @@ router.post('/import', requireParent, importBodyParser, async (req: AuthRequest,
             const assignments: string[] = [];
             const values: unknown[] = [];
 
-            if (isLanguage(ref.language)) {
+            if (isLanguageCode(ref.language)) {
                 values.push(ref.language);
                 assignments.push(`language = $${values.length}`);
             }
@@ -756,6 +763,7 @@ router.post('/import', requireParent, importBodyParser, async (req: AuthRequest,
         });
 
         await importRows('family_notes', importData.family_notes);
+        await importRows('pantry_items', importData.pantry_items);
 
         // Earliest month each item was marked paid in the file, as the migration
         // does: an old file may hold marks from before the item's creation date.

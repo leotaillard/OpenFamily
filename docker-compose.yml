@@ -34,6 +34,11 @@ services:
     container_name: openfamily-server
     restart: unless-stopped
     logging: *default-logging
+    # Lets the container reach services running on the host itself, such as an
+    # Ollama installed next to Docker, at http://host.docker.internal:11434.
+    # Docker Desktop resolves that name on its own; on Linux it needs this line.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
@@ -78,6 +83,11 @@ services:
       OIDC_ALLOW_INSECURE_HTTP: ${OIDC_ALLOW_INSECURE_HTTP:-false}
       ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
       ANDROID_PACKAGE_NAME: ${ANDROID_PACKAGE_NAME:-}
+      # Hardening, off by default: true makes the server refuse to call
+      # private addresses (192.168.x.x, 10.x, localhost...) for integrations,
+      # the AI provider and webhooks. Leave it off at home, where Home
+      # Assistant or Ollama are on your own network.
+      INTEGRATIONS_BLOCK_PRIVATE_IPS: ${INTEGRATIONS_BLOCK_PRIVATE_IPS:-false}
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:

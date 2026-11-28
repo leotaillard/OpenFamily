@@ -1,4 +1,4 @@
-# OpenFamily — Documentation complète
+# OpenFamily, documentation complète
 
 ## Sommaire
 
@@ -48,9 +48,21 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 - Case à cocher pour marquer les articles achetés
 - Notes optionnelles par article
 
+### 🧊 Garde-manger
+- Ce qu'il y a à la maison, rangé par emplacement : réfrigérateur, congélateur, placard, ailleurs
+- **Date limite** par produit : ce qui doit être consommé en premier vient en premier, et la page signale ce qui est à consommer sous trois jours ou déjà dépassé
+- Quantités ajustées d'un geste (un de plus, un de moins), et **ajout à la liste de courses** en un geste
+- **Code-barres** : tapez-le, lisez-le avec une douchette (elle tape les chiffres comme un clavier) ou scannez-le avec la caméra. Le nom est alors rempli tout seul
+- La recherche interroge d'abord votre propre garde-manger : un produit que vous avez déjà nommé garde le nom que vous lui avez donné. Sinon le serveur interroge [Open Food Facts](https://world.openfoodfacts.org), la base libre de produits alimentaires. Seuls les chiffres du code-barres lui sont envoyés, rien sur votre famille, et seulement quand vous lancez une recherche
+- Le scan par la caméra utilise le lecteur intégré au navigateur : il est proposé dans Chrome, Edge et Samsung Internet sur Android, en HTTPS. Ailleurs (Firefox, iPhone), le bouton n'apparaît pas et le code-barres se tape. L'application Android n'a pas encore accès à la caméra : le code-barres s'y tape aussi
+- Module facultatif : une famille qui ne s'en sert pas le masque dans Paramètres
+
 ### ✅ Gestion des tâches
 - Création de tâches avec titre, description et date d'échéance
 - **Tâches récurrentes** : quotidiennes, hebdomadaires, mensuelles ou annuelles
+  - Une tâche récurrente cochée redevient à faire d'elle-même : le lendemain pour une tâche quotidienne, le lundi suivant pour une hebdomadaire, le premier du mois suivant pour une mensuelle. Les points déjà gagnés sont conservés, et la tâche peut en rapporter de nouveau.
+  - Avec une date d'échéance, la tâche suit cette date : elle revient le lendemain de l'échéance, et l'échéance passe à la suivante (même jour de la semaine, même jour du mois).
+  - Une tâche cochée par un enfant et en attente de validation attend le parent.
 - **3 niveaux de priorité** : Basse, Moyenne, Haute
 - **Assignation** à un membre de la famille
 - Suivi de l'avancement et statistiques de complétion
@@ -61,12 +73,15 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 - **Rappels automatiques** configurables (30 min avant, 1h avant)
 - Association à un membre de la famille
 - Notes complémentaires par événement
+- **Répétition** : chaque jour, semaine, mois ou année, ou tous les N (toutes les deux semaines, tous les dix jours). Une répétition hebdomadaire peut tomber sur des jours choisis : du lundi au vendredi, le week-end, ou les jours de votre choix.
+- **Anniversaires** : chaque membre dont la date de naissance est renseignée sur la page Famille a son anniversaire dans le calendrier, chaque année, avec l'âge atteint. Il n'y a rien à saisir. Les anniversaires apparaissent aussi dans le kiosque, les liens d'affichage et le flux iCal, et toute la famille reçoit une notification le matin du jour même. Une personne née un 29 février est fêtée le 28 les années sans 29. Pour quelqu'un qui n'est pas dans la famille (grands-parents, amis), créez un rendez-vous répété chaque année.
 
 ### 🗓️ Planning hebdomadaire
 - Gestion des emplois du temps de chaque membre de la famille
 - Support de deux types : emploi du temps **professionnel** et **scolaire**
 - Créneaux horaires par jour de la semaine (lundi → dimanche)
 - Indication du lieu pour chaque créneau
+- Un créneau revient chaque semaine, une seule semaine, ou **toutes les N semaines** à partir de la semaine affichée. Deux créneaux une semaine sur deux, en alternance, peuvent occuper la même heure (garde alternée, équipes).
 
 ### 🍳 Bibliothèque de recettes
 - Ajout de recettes avec ingrédients, instructions pas à pas et photo
@@ -102,16 +117,152 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 ### ⚙️ Paramètres
 - Export / import des données (transfert de données)
 - Personnalisation de l'application
+- **Apparence**, propre à chaque appareil : thème clair, sombre ou celui de l'appareil, couleur d'accent (corail, bleu, vert, violet, orange, ardoise), angles arrondis ou droits, taille du texte normale ou grande
+- **Navigation au choix** sur grand écran : une barre avec les rubriques de tous les jours, placée en bas, à gauche ou à droite, le reste étant derrière « Plus » ; ou le menu latéral complet. Sur téléphone, la barre est toujours en bas
+- **Configuration guidée au premier lancement** : la personne qui crée une famille choisit la langue et le thème, ajoute les membres du foyer (avec leur date de naissance pour les anniversaires) et décoche les rubriques dont la famille n'a pas besoin. Trois étapes, que l'on peut passer, et tout se change ensuite ici
 - **Mot de passe oublié** : réinitialisation par lien e-mail (valable 60 minutes, à usage
   unique), disponible dès que SMTP est configuré
 
 ### 📊 Tableau de bord (Dashboard)
 - Vue d'ensemble de l'activité familiale
-- **Agenda au jour ou à la semaine**, au choix
+- **Agenda au jour ou à la semaine**, au choix. La vue du jour montre aussi les deux jours suivants
 - **Plannings de la semaine** (travail, école, activités) directement sur l'accueil
 - Résumé des tâches en cours, prochains rendez-vous, budget du mois
+- **Cartes de ce qui arrive** : les tâches à faire, le menu du jour, la liste de courses, les prochains anniversaires et les produits du garde-manger à consommer vite
+- La page occupe la largeur de l'écran : une colonne sur téléphone, deux sur un portable, trois sur un grand écran
 - **Personnalisable par membre** : chaque compte choisit les blocs affichés et leur ordre
 - Accès rapide à tous les modules
+
+### 🤖 Assistant IA
+Facultatif. Un modèle de langage, local ou dans le nuage, ajoute des éléments en langage
+naturel (« lasagnes jeudi soir et rappelle à Mia son sac de piscine ») et propose des menus
+à partir de vos recettes. Il se configure dans Paramètres → Assistant IA, par un compte parent.
+
+- **Fournisseurs** : Ollama (local, aucune clé, rien ne quitte la maison), toute API
+  compatible OpenAI (LM Studio, vLLM, OpenAI...), Anthropic Claude, Google Gemini. La clé
+  d'API est chiffrée et ne quitte jamais votre serveur.
+- **Ollama à côté d'OpenFamily dans Docker** : c'est le serveur OpenFamily qui appelle Ollama,
+  depuis son conteneur. `http://localhost:11434` désigne donc le conteneur lui-même, pas la
+  machine. Utilisez :
+  - `http://host.docker.internal:11434` si Ollama tourne sur la machine hôte (le
+    `docker-compose.yml` fourni déclare ce nom, y compris sous Linux) ;
+  - `http://<nom-du-conteneur>:11434` si Ollama est un conteneur sur le même réseau Docker ;
+  - l'adresse IP de la machine, sinon.
+  Le modèle doit être téléchargé sur la machine d'Ollama (`ollama pull qwen3.5:4b`).
+- **Tester la connexion** : le bouton vérifie d'abord qu'un Ollama répond à l'adresse et
+  qu'il a bien le modèle, en nommant ceux qu'il a, puis lui demande une réponse. Le premier
+  appel charge le modèle en mémoire et peut prendre une à deux minutes sur une machine
+  modeste ; le test attend jusqu'à trois minutes, l'assistant une. Les appels suivants
+  prennent quelques secondes. En cas d'échec, la page affiche le message du fournisseur lui-même
+  (modèle absent, mémoire insuffisante...), et le journal du serveur le garde (`ai.test_failed`).
+- **Un reverse proxy entre les deux** coupe souvent la connexion après son propre délai
+  (10 ou 30 secondes) : le test le signale comme « connexion coupée avant de répondre ».
+  Préférez une adresse directe, ou relevez le délai du proxy à deux minutes au moins.
+
+### 🖼️ Liens d'affichage (cadre e-paper, liseuse, écran mural)
+Une adresse stable qui affiche la journée de la famille **sans connexion**, pour un écran
+qui ne peut pas ouvrir de session : cadre e-paper alimenté par un outil de capture (InkyPi...),
+navigateur d'une liseuse, tablette murale.
+
+- **Création** : Paramètres → Liens d'affichage, pour les comptes parents. Un nom par écran,
+  dix liens au plus par famille, chacun révocable séparément. L'adresse reste visible dans
+  les paramètres, avec la date de sa dernière utilisation.
+- **Contenu** : rendez-vous du jour et du lendemain, repas, qui est où, tâches, courses et
+  mots de la famille. Les modules que la famille a désactivés n'apparaissent pas.
+- **Rendu** : une page HTML complète produite par le serveur, sans JavaScript, donc lisible
+  par un outil qui capture la page dès son chargement et par le navigateur d'une liseuse.
+  Elle s'adapte à la taille de l'écran : ce qui ne tient pas est retiré bloc par bloc,
+  jamais coupé au milieu d'une ligne. Noir sur blanc, dans la langue et le format d'heure
+  de la personne qui a créé le lien.
+- **Options**, à ajouter à la fin de l'adresse :
+
+  | Option | Effet | Exemple |
+  |---|---|---|
+  | `show` | Blocs à afficher, dans l'ordre donné : `schedule`, `meals`, `planning`, `tasks`, `shopping`, `notes` | `?show=schedule,tasks` |
+  | `scale` | Taille du texte, de 0.5 à 2.5 | `?scale=1.3` |
+  | `refresh` | Secondes avant que la page se recharge seule : 300 par défaut, 30 au minimum, 0 pour jamais | `?refresh=900` |
+  | `lang` | Langue de la page : `fr`, `en`, `de`, `es`, `pt`, `ru`, `ca`, `zh` | `?lang=en` |
+
+  Plusieurs options se combinent avec `&` : `…/api/display/<jeton>?show=schedule,tasks&scale=1.3`.
+- **InkyPi** : dans le plugin *Screenshot*, collez l'adresse du lien. La capture se fait à
+  la résolution et dans l'orientation de l'écran.
+- **Sécurité** : toute personne qui possède l'adresse peut lire la page. Le jeton (256 bits
+  aléatoires) n'ouvre que cette page, en lecture seule, et rien d'autre dans l'API. Révoquer
+  un lien le coupe aussitôt. La page n'est ni mise en cache ni indexable. Le jeton
+  n'apparaît ni dans les journaux du serveur ni dans ceux du conteneur web fourni ; un
+  reverse proxy placé devant journalise les adresses selon sa propre configuration.
+
+### 🔑 Jetons d'API (Home Assistant, Gladys Assistant, n8n, scripts)
+Un jeton d'API laisse un autre programme lire ou compléter les données de la famille par
+l'API REST et le WebSocket d'OpenFamily, sans mot de passe ni session qui expire.
+
+- **Création** : Paramètres → Jetons d'API, pour les comptes parents. Un nom par programme,
+  une portée (*lecture seule* ou *lecture et écriture*), vingt jetons au plus par famille,
+  chacun révocable séparément. Le secret commence par `ofk_` et n'est affiché qu'une fois :
+  le serveur n'en garde qu'une empreinte SHA-256. Les paramètres montrent ensuite le début
+  du jeton, qui l'a créé et sa dernière utilisation.
+- **Utilisation** : le programme l'envoie dans l'en-tête `Authorization: Bearer <jeton>` de
+  chaque requête, exactement comme l'application. Il agit comme le compte parent qui l'a
+  créé, sur les données de sa famille :
+
+  ```bash
+  curl -H "Authorization: Bearer ofk_..." https://openfamily.example/api/shopping
+  curl -H "Authorization: Bearer ofk_..." -H "Content-Type: application/json" \
+       -d '{"name":"Lait","category":"Produits laitiers"}' https://openfamily.example/api/shopping
+  ```
+
+  Le WebSocket (`/ws`) l'accepte aussi : envoyez `{"type":"auth","token":"ofk_..."}` à
+  l'ouverture, puis chaque changement arrive sous la forme
+  `{"type":"update","entity":"shopping","action":"created"}`.
+- **Ce qu'un jeton ne peut pas faire**, quelle que soit sa portée : modifier le compte
+  (profil, mot de passe, sessions, SSO), les comptes de la famille (invitations, liaisons
+  de membres), les autres identifiants (intégrations, abonnements de calendrier, liens
+  d'affichage, autres jetons, webhooks, clé de l'assistant IA), ni exporter ou importer l'ensemble
+  des données. Ces routes répondent `403 api_token_forbidden` ; une écriture avec un jeton
+  en lecture seule répond `403 read_only_token`. `GET /api/auth/me` reste ouvert : il dit
+  quel compte le jeton représente.
+- **Révocation** : révoquer un jeton le coupe aussitôt, WebSocket compris. Un jeton n'est
+  pas une session : « se déconnecter de tous les appareils » ne le touche pas. Il cesse de
+  fonctionner si le compte qui l'a créé quitte la famille ou est supprimé.
+- **Home Assistant** : une action `rest_command` avec cet en-tête ajoute un article depuis
+  une automatisation ; un capteur `rest` lit la liste.
+
+### 📣 Webhooks (prévenir Home Assistant, n8n, un script)
+Un webhook fait le chemin inverse d'un jeton : c'est OpenFamily qui appelle votre programme
+quand les données de la famille changent, pour qu'il n'ait pas à interroger le serveur en boucle.
+
+- **Création** : Paramètres, puis Webhooks, pour les comptes parents. Un nom, l'adresse à appeler,
+  les types de changement voulus (ou tout), dix webhooks au plus par famille.
+- **Contenu d'un appel** : un `POST` en JSON qui dit ce qui a changé (`shopping.created`,
+  `tasks.updated`...), jamais la donnée elle-même. Le programme lit ensuite l'API avec son
+  jeton. Les changements du même type dans la même seconde ne font qu'un appel.
+- **Signature** : chaque appel porte l'en-tête `X-OpenFamily-Signature`, un HMAC-SHA256 du
+  corps calculé avec le secret du webhook (`whsec_...`), affiché une seule fois à la création.
+- **Suivi** : les paramètres montrent le résultat du dernier appel. Un webhook qui échoue vingt
+  fois de suite est désactivé et le signale ; le bouton « Envoyer un test » envoie un appel à
+  la demande. Un appel raté n'est pas rejoué.
+- **Sécurité** : l'adresse est chiffrée avec le secret, et seul son hôte est réaffiché, car une
+  adresse de webhook Home Assistant vaut mot de passe. Les adresses de métadonnées des
+  hébergeurs sont refusées, et une redirection n'est pas suivie.
+
+### 🌍 Fuseau horaire de la famille
+OpenFamily enregistre les heures comme la famille les saisit, « dentiste à 9 h 30 », sans
+fuseau. Pour envoyer un rappel à l'heure, savoir quel jour afficher sur un écran mural ou dire à
+un autre calendrier quand commence un événement, le serveur a besoin du fuseau de la famille.
+
+- **Réglage** : Paramètres, puis Fuseau horaire, pour les comptes parents. Sans choix, c'est le
+  fuseau du serveur (la variable `TZ`) qui s'applique, comme auparavant.
+- **Ce qui le suit** : les rappels, le jour et l'heure des liens d'affichage, la conversion des
+  calendriers suivis ou importés, et le flux iCal. Ce flux donne chaque événement en UTC, les
+  journées entières comme des journées, et une occurrence par événement pour un rendez-vous
+  récurrent.
+- **Pour les autres programmes** : `GET /api/auth/me` renvoie le fuseau (`timezone`), et chaque
+  rendez-vous porte `start_at` et `end_at`, les mêmes instants au format ISO 8601.
+
+### 📘 Documentation de l'API
+Le guide est dans [API.md](API.md), en anglais : authentification, forme des données, temps
+réel, webhooks, exemple pour Home Assistant. La liste complète des routes et des champs est
+servie par votre propre serveur, au format OpenAPI 3.1, à l'adresse `/api/openapi.json`.
 
 ---
 
@@ -139,9 +290,9 @@ OpenFamily suit une architecture **client-serveur classique en 3 tiers** :
 ### Monorepo avec workspaces npm
 
 Le projet utilise les **npm workspaces** pour structurer le code en 3 packages :
-- `@openfamily/client` — l'application frontend
-- `@openfamily/server` — l'API backend
-- `shared/` — les types TypeScript et constantes partagés entre client et serveur
+- `@openfamily/client` : l'application frontend
+- `@openfamily/server` : l'API backend
+- `shared/` : les types TypeScript et constantes partagés entre client et serveur
 
 ---
 
@@ -155,16 +306,16 @@ Le projet utilise les **npm workspaces** pour structurer le code en 3 packages :
 | **TypeScript** | 5.3+ | Typage statique du code JavaScript |
 | **Vite** | 7 | Bundler et serveur de développement ultra-rapide |
 | **TailwindCSS** | 3.4 | Framework CSS utility-first pour le styling |
-| **Radix UI** | — | Composants UI accessibles et non stylés (Dialog, Select, Switch, Tabs, Toast…) |
+| **Radix UI** | - | Composants UI accessibles et non stylés (Dialog, Select, Switch, Tabs, Toast…) |
 | **React Router** | 6 | Routage côté client (SPA) |
 | **React Hook Form** | 7 | Gestion des formulaires avec validation |
 | **Zod** | 3 | Schémas de validation des données |
 | **Recharts** | 2 | Graphiques et visualisations (budget, statistiques) |
 | **Framer Motion** | 10 | Animations et transitions fluides |
 | **date-fns** | 3 | Manipulation et formatage des dates |
-| **Lucide React** | — | Bibliothèque d'icônes SVG |
-| **vite-plugin-pwa** | — | Support PWA (Service Worker, manifest, offline) |
-| **class-variance-authority** | — | Gestion de variants CSS pour les composants |
+| **Lucide React** | - | Bibliothèque d'icônes SVG |
+| **vite-plugin-pwa** | - | Support PWA (Service Worker, manifest, offline) |
+| **class-variance-authority** | - | Gestion de variants CSS pour les composants |
 
 ### Backend
 
@@ -307,6 +458,8 @@ OpenFamily utilise **PostgreSQL 16** avec le schéma suivant :
 | `family_invites` | Invitations à rejoindre une famille (jeton, rôle, expiration) |
 | `family_join_requests` | Demandes d'accès adressées au propriétaire d'une famille |
 | `password_resets` | Jetons de réinitialisation de mot de passe (empreinte SHA-256, usage unique) |
+| `api_tokens` | Jetons d'API personnels (empreinte SHA-256, portée lecture ou écriture) |
+| `webhooks` | Webhooks sortants (adresse et secret chiffrés, résultat du dernier appel) |
 
 ### Caractéristiques techniques
 - **UUIDs** (v4) comme clés primaires pour toutes les tables
@@ -327,7 +480,7 @@ OpenFamily utilise **PostgreSQL 16** avec le schéma suivant :
 | **Réinitialisation de mot de passe** | Lien e-mail à usage unique, valable 60 minutes. Seule l'empreinte SHA-256 du jeton est stockée ; la réponse est identique que l'adresse existe ou non (pas d'énumération de comptes) et l'endpoint est limité en débit |
 | **Invitations** | Jeton aléatoire de 32 octets, expiration configurable (7 jours par défaut), révocable ; création limitée en débit et réservée au propriétaire de la famille |
 | **CORS** | Origines configurables via variable d'environnement |
-| **Isolation des données** | Chaque requête est filtrée par `user_id` — un utilisateur ne voit que ses propres données |
+| **Isolation des données** | Chaque requête est filtrée par `user_id` : un utilisateur ne voit que ses propres données |
 | **Variables d'environnement** | Les secrets (JWT_SECRET, mots de passe DB, clés VAPID) ne sont jamais codés en dur |
 | **HTTPS** | Recommandé en production (nécessaire pour les notifications push et le service worker) |
 
@@ -339,9 +492,9 @@ OpenFamily utilise **PostgreSQL 16** avec le schéma suivant :
 
 L'application se déploie en **3 conteneurs Docker** orchestrés par Docker Compose :
 
-1. **openfamily-db** — PostgreSQL 16 Alpine, avec initialisation automatique du schéma
-2. **openfamily-server** — API Node.js/Express, avec health check intégré
-3. **openfamily-client** — Fichiers statiques React servis par Nginx
+1. **openfamily-db** : PostgreSQL 16 Alpine, avec initialisation automatique du schéma
+2. **openfamily-server** : API Node.js/Express, avec health check intégré
+3. **openfamily-client** : Fichiers statiques React servis par Nginx
 
 ```bash
 # Cloner et configurer
