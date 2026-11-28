@@ -24,6 +24,9 @@ interface Appointment { id: string; title: string; start_time: string; end_time?
 interface Task { id: string; title: string; is_completed: boolean; points?: number; due_date?: string }
 interface MealPlan { id: string; date: string; meal_type: string; custom_meal?: string; recipe?: { name: string } }
 interface PlanningEntry { id: string; family_member_name: string; family_member_color: string; title: string; day_of_week: number; start_time: string; end_time: string }
+// An entry as served for one Mon-Sun week: the server only returns it for the
+// weeks it falls on (one-week entries, every-N-weeks entries).
+type WeekPlanningEntry = PlanningEntry & { week: string };
 
 const MEAL_ORDER = ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Snack'];
 // Official TPF (Transports publics fribourgeois) line colors, sampled from their
@@ -278,7 +281,7 @@ const FamilyBoard: React.FC = () => {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [tasks, setTasks] = useState<Task[]>([]);
     const [meals, setMeals] = useState<MealPlan[]>([]);
-    const [planning, setPlanning] = useState<PlanningEntry[]>([]);
+    const [planning, setPlanning] = useState<WeekPlanningEntry[]>([]);
     // null = not loaded yet, 'error' = last refresh failed (previous list, if
     // any, is discarded rather than shown stale — a failed poll should read as
     // "unknown", not silently keep displaying a departure that may be long gone).
@@ -305,7 +308,11 @@ const FamilyBoard: React.FC = () => {
         try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* storage unavailable, ignore */ }
     }, [settings]);
 
-    const weekStart = useMemo(() => startOfWeek(new Date(), { weekStartsOn: 1 }), []);
+    // The board stays open for weeks on the wall: everything anchored to
+    // "today" follows the clock (`now` ticks every 15s), so the days shown and
+    // the data loaded roll over at midnight without a reload.
+    const todayStr = ymd(now);
+    const weekStart = useMemo(() => startOfWeek(new Date(), { weekStartsOn: 1 }), [todayStr]);
     // Days shown in grid modes (everything but 'day'). Past days are always
     // dropped — stale info on a wall board, not useful:
     // - '3days': today + the next 2 days, a rolling window (not week-anchored).
@@ -318,7 +325,7 @@ const FamilyBoard: React.FC = () => {
         if (mode === 'weekend') return [addDays(weekStart, 5), addDays(weekStart, 6)].filter((d) => ymd(d) >= ymd(today));
         if (mode === 'week') return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => ymd(d) >= ymd(today));
         return [];
-    }, [mode, weekStart]);
+    }, [mode, weekStart, todayStr]);
     const rangeStart = mode === 'day' ? new Date() : gridDays[0] ?? new Date();
     const rangeEnd = mode === 'day' ? new Date() : gridDays[gridDays.length - 1] ?? new Date();
     // Planning ("qui est où") is queried per Mon-Sun week (it may carry that
@@ -343,9 +350,9 @@ const FamilyBoard: React.FC = () => {
             if (apptRes.success) setAppointments(apptRes.data);
             if (taskRes.success) setTasks(taskRes.data);
             if (mealRes.success) setMeals(mealRes.data);
-            const byId = new Map<string, PlanningEntry>();
-            for (const res of planRes) if (res.success) for (const p of res.data) byId.set(p.id, p);
-            setPlanning(Array.from(byId.values()));
+            // Keep each entry with the week it was served for: an entry every
+            // two weeks belongs to this week and not to the next one.
+            setPlanning(planRes.flatMap((res, i) => (res.success ? res.data.map((p) => ({ ...p, week: planningWeekStarts[i] })) : [])));
         } catch (e) {
             console.error('FamilyBoard load error:', e);
         }
@@ -355,7 +362,7 @@ const FamilyBoard: React.FC = () => {
         void loadAll();
         const id = setInterval(() => void loadAll(), 60_000);
         return () => clearInterval(id);
-    }, [mode]);
+    }, [mode, todayStr]);
     useWebSocketUpdates('appointments', () => void loadAll());
     useWebSocketUpdates('tasks', () => void loadAll());
     useWebSocketUpdates('meal-plans', () => void loadAll());
@@ -523,9 +530,10 @@ const FamilyBoard: React.FC = () => {
         return map;
     }, [tasks]);
 
+    const planningKey = (d: Date) => `${ymd(startOfWeek(d, { weekStartsOn: 1 }))}|${getISODay(d)}`;
     const planningByDay = useMemo(() => {
-        const map = new Map<number, PlanningEntry[]>();
-        for (const p of planning) push(map, p.day_of_week, p);
+        const map = new Map<string, PlanningEntry[]>();
+        for (const p of planning) push(map, `${p.week}|${p.day_of_week}`, p);
         for (const list of map.values()) list.sort((a, b) => a.start_time.localeCompare(b.start_time));
         return map;
     }, [planning]);
@@ -559,7 +567,7 @@ const FamilyBoard: React.FC = () => {
                 });
             }
             if (planningEnabled) {
-                for (const p of planningByDay.get(getISODay(d)) || []) {
+                for (const p of planningByDay.get(planningKey(d)) || []) {
                     const start = toFractionalHour(p.start_time);
                     const end = toFractionalHour(p.end_time);
                     if (end <= GRID_START || start >= GRID_END || end <= start) continue;
@@ -584,9 +592,9 @@ const FamilyBoard: React.FC = () => {
 
     // Derived once from `now` (state, ticks every 15s) rather than fresh `new
     // Date()` calls scattered through render — one source of truth per render.
-    const todayKey = ymd(now);
+    const todayKey = todayStr;
     const nowHour = now.getHours() + now.getMinutes() / 60;
-    const todayPlanning = planningByDay.get(getISODay(now)) || [];
+    const todayPlanning = planningByDay.get(planningKey(now)) || [];
     const todayMeals = mealsByDay.get(todayKey) || [];
     // One place deciding the bus widget's placeholder text — the header badge
     // and the detail dialog both render it the same way.
