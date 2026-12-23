@@ -9,6 +9,13 @@
   },
   "lastSync": "{{date}} に同期",
   "syncTitle": "同期",
+  "autoSync": {
+    "label": "自動で同期",
+    "off": "しない",
+    "hourly": "1 時間ごと",
+    "six": "6 時間ごと",
+    "daily": "1 日 1 回"
+  },
   "disconnectTitle": "接続を解除",
   "confirmDisconnect": "この連携を解除しますか？",
   "modal": {
@@ -18,7 +25,8 @@
     "connecting": "接続中…",
     "connectBtn": "接続",
     "encrypted": "認証情報は AES-256 で暗号化され、お使いのサーバーにのみ保存されます。",
-    "error": "エラー"
+    "error": "エラー",
+    "chooseFile": "ファイルを選ぶ"
   },
   "syncs": {
     "recipes": "レシピ",
@@ -32,7 +40,7 @@
   "catalog": {
     "mealie": {
       "tagline": "レシピ管理",
-      "description": "セルフホストの Mealie からレシピと献立を取り込みます。",
+      "description": "レシピと、Mealie の買い物リストでまだ買っていないものを取り込みます。",
       "urlLabel": "インスタンス URL",
       "urlPlaceholder": "https://mealie.mydomain.com",
       "keyLabel": "APIキー",
@@ -58,11 +66,19 @@
     },
     "grocy": {
       "tagline": "家庭管理",
-      "description": "Grocy から買い物リストと在庫を同期します。",
+      "description": "Grocy の買い物リストと、在庫をパントリーに取り込みます。",
       "urlLabel": "インスタンス URL",
       "urlPlaceholder": "https://grocy.mydomain.com",
       "keyLabel": "APIキー",
       "keyPlaceholder": "Grocy > Manage > API keys から取得"
+    },
+    "homebox": {
+      "tagline": "家財の管理",
+      "description": "Homebox のメンテナンス予定と保証終了日をカレンダーに追加します。",
+      "urlLabel": "インスタンス URL",
+      "urlPlaceholder": "https://homebox.mydomain.com",
+      "keyLabel": "APIキー",
+      "keyPlaceholder": "Homebox で作成した APIキー"
     },
     "nextcloud": {
       "tagline": "パーソナルクラウド",
@@ -81,6 +97,19 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "APIキー",
       "keyPlaceholder": "Immich > Account settings > API keys から取得"
+    },
+    "googlecalendar": {
+      "name": "Google カレンダー",
+      "tagline": "予定を Google カレンダーに",
+      "description": "OpenFamily で書いた予定を、変更のたびに選んだ Google カレンダーへ送ります。サーバーがインターネットから接続できなくても使えます。",
+      "keyLabel": "サービス アカウントのキー（JSON ファイル）",
+      "keyPlaceholder": "キー ファイルの内容を貼り付けるか、下でファイルを選んでください",
+      "calendarLabel": "カレンダー ID",
+      "calendarPlaceholder": "abc123@group.calendar.google.com",
+      "step1": "Google Cloud コンソールでプロジェクトを作成し、Google Calendar API を有効にしてから、サービス アカウントを作成して JSON キーをダウンロードします。",
+      "step2": "Google カレンダーで書き込み先のカレンダーの設定を開き、サービス アカウントのアドレスと「予定の変更」の権限で共有します。",
+      "step3": "ここにキーを貼り付け、同じ設定の「カレンダーの統合」にあるカレンダー ID を入力します。",
+      "confirmDisconnect": "Google カレンダーとの接続を解除しますか？OpenFamily がそのカレンダーに入れた予定は削除されます。"
     }
   },
   "outside": {
@@ -128,5 +157,28 @@
     "error": "保存できませんでした。もう一度お試しください。",
     "unreachable": "現在 Immich に接続できません。",
     "gone_other": "選択したアルバムのうち {{count}} 件は Immich に存在しません。"
+  },
+  "nextcloudCalendars": {
+    "title": "取り込むカレンダー",
+    "hint": "OpenFamily に取り込むカレンダーと、その予定が誰のものかを選びます。すでに取り込まれ、誰にも割り当てられていない予定には次回の同期で割り当てられます。手動で変更したメンバーはそのままです。",
+    "for": "対象",
+    "none": "このアカウントにはカレンダーがありません。",
+    "saved": "保存しました。次回の同期から反映されます。",
+    "error": "保存できませんでした。もう一度お試しください。",
+    "unreachable": "現在 Nextcloud に接続できません。"
+  },
+  "homeboxSearch": {
+    "title": "Homebox で探す",
+    "hint": "物のしまい場所と残りの数を調べます。",
+    "pantryTitle": "家のほかの場所",
+    "pantryHint": "Homebox の在庫を検索：工具、交換部品、家電。",
+    "label": "Homebox を検索",
+    "placeholder": "例：ドリル、電球",
+    "search": "検索",
+    "searching": "検索中…",
+    "empty": "「{{query}}」に一致するものは Homebox にありません。",
+    "unreachable": "現在 Homebox に接続できません。",
+    "quantity": "数量：{{value}}",
+    "open": "Homebox で開く"
   }
 }

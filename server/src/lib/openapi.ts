@@ -148,6 +148,21 @@ export const buildOpenApiDocument = (): Record<string, unknown> => ({
             },
         },
         ...prefixed('/api/shopping', collection('Shopping', 'an item', 'items', 'ShoppingItem', 'ShoppingItemInput')),
+        '/api/shopping/{id}/homebox': {
+            post: {
+                summary: 'Add a bought item to Homebox',
+                tags: ['Shopping'],
+                description: 'Creates the item in the family\'s Homebox inventory (name, notes, and the quantity when it has no unit) and keeps its id. Only a checked item, and only once.',
+                parameters: [idParam],
+                responses: {
+                    200: ok('The item, with `homebox_entity_id` and `homebox_url`, its page in Homebox.', ref('ShoppingItem')),
+                    400: { description: 'The address of Homebox is not allowed.' },
+                    ...errors(401, 403, 404),
+                    409: { description: 'The item is not checked, or is already in Homebox.' },
+                    502: { description: 'Homebox could not be reached, or refused the item. Nothing is stored.' },
+                },
+            },
+        },
         '/api/shopping/checked/clear': {
             delete: {
                 summary: 'Remove every checked item',
@@ -172,6 +187,29 @@ export const buildOpenApiDocument = (): Record<string, unknown> => ({
         ...prefixed('/api/tasks', collection('Tasks', 'a task', 'tasks', 'Task', 'TaskInput')),
         ...prefixed('/api/appointments', collection('Appointments', 'an appointment', 'appointments', 'Appointment', 'AppointmentInput', dateRange)),
         ...prefixed('/api/meal-plans', collection('Meals', 'a meal', 'planned meals', 'MealPlan', 'MealPlanInput', dateRange)),
+        '/api/meal-plans/{id}/move': {
+            post: {
+                summary: 'Move a meal to another day or meal',
+                tags: ['Meals'],
+                description: 'A meal already in that slot takes the place of the one moved: the two swap.',
+                parameters: [idParam],
+                requestBody: body({
+                    type: 'object',
+                    required: ['date', 'meal_type'],
+                    properties: {
+                        date: { type: 'string', format: 'date' },
+                        meal_type: { type: 'string', enum: ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Snack'] },
+                    },
+                }),
+                responses: {
+                    200: ok('Moved. `swapped_with` is the meal that took its place, or null.', {
+                        type: 'object',
+                        properties: { id: { type: 'string' }, swapped_with: { type: 'string', nullable: true } },
+                    }),
+                    ...errors(400, 401, 404),
+                },
+            },
+        },
         '/api/recipes': {
             get: {
                 summary: 'List the recipes',
@@ -313,6 +351,7 @@ export const buildOpenApiDocument = (): Record<string, unknown> => ({
                     price: nullable('string'),
                     notes: nullable('string'),
                     is_checked: { type: 'boolean' },
+                    homebox_entity_id: nullable('string', { description: 'The Homebox item it was added as (POST /api/shopping/{id}/homebox).' }),
                     created_at: { type: 'string', format: 'date-time' },
                 },
             },
@@ -377,7 +416,7 @@ export const buildOpenApiDocument = (): Record<string, unknown> => ({
                     title: { type: 'string' },
                     description: nullable('string'),
                     is_completed: { type: 'boolean' },
-                    due_date: nullable('string', { format: 'date' }),
+                    due_date: nullable('string', { description: 'Local date and time, without a zone ("2026-12-16T19:00:00"). A time of 00:00 means the task has no time: it is due by the end of that day.' }),
                     priority: nullable('string'),
                     frequency: nullable('string'),
                     category: nullable('string'),
@@ -392,7 +431,7 @@ export const buildOpenApiDocument = (): Record<string, unknown> => ({
                 properties: {
                     title: { type: 'string' },
                     description: nullable('string'),
-                    due_date: nullable('string', { format: 'date' }),
+                    due_date: nullable('string', { description: 'A day ("2026-12-16"), or a day and a local time ("2026-12-16T19:00").' }),
                     priority: nullable('string'),
                     frequency: nullable('string'),
                     category: nullable('string'),
@@ -492,7 +531,12 @@ export const buildOpenApiDocument = (): Record<string, unknown> => ({
             },
             FamilyMember: {
                 type: 'object',
-                properties: { id: uuid, name: { type: 'string' }, color: { type: 'string', examples: ['#16A34A'] } },
+                properties: {
+                    id: uuid,
+                    name: { type: 'string' },
+                    color: { type: 'string', examples: ['#16A34A'] },
+                    match_aliases: { type: 'array', items: { type: 'string' }, description: 'Nicknames this member is found by in the events of another calendar, besides the name.' },
+                },
             },
             PlanningEntry: {
                 type: 'object',

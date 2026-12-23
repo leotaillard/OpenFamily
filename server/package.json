@@ -1,6 +1,6 @@
 {
     "name": "@openfamily/server",
-    "version": "2.3.0",
+    "version": "2.6.0",
     "description": "OpenFamily backend server",
     "main": "dist/index.js",
     "scripts": {
@@ -27,7 +27,7 @@
         "openid-client": "^6.8.8",
         "pg": "^8.11.3",
         "web-push": "^3.6.6",
-        "ws": "^8.21.0"
+        "ws": "^8.23.1"
     },
     "devDependencies": {
         "@types/bcrypt": "^5.0.2",

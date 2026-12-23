@@ -34,7 +34,7 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
         'id', 'name', 'role', 'birth_date', 'color', 'blood_type', 'allergies',
         'medications', 'vaccines', 'emergency_contact_name',
         'emergency_contact_phone', 'emergency_contact', 'notes', 'medical_notes',
-        'avatar_url', 'monthly_income', 'linked_user_id', 'created_at', 'updated_at',
+        'avatar_url', 'monthly_income', 'linked_user_id', 'match_aliases', 'created_at', 'updated_at',
     ]),
     tasks: new Set([
         'id', 'title', 'description', 'is_completed', 'due_date', 'frequency',
@@ -50,9 +50,16 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
         'id', 'date', 'meal_type', 'recipe_id', 'custom_meal', 'notes',
         'created_at', 'updated_at',
     ]),
+    budget_accounts: new Set([
+        'id', 'name', 'kind', 'initial_balance', 'opening_date', 'position',
+        'created_at', 'updated_at',
+    ]),
+    budget_transfers: new Set([
+        'id', 'from_account_id', 'to_account_id', 'amount', 'date', 'note', 'created_at',
+    ]),
     budget_entries: new Set([
         'id', 'category', 'amount', 'description', 'date', 'is_expense',
-        'assigned_to', 'created_at', 'updated_at',
+        'assigned_to', 'account_id', 'created_at', 'updated_at',
     ]),
     budget_limits: new Set([
         'id', 'category', 'monthly_limit', 'month', 'year',
@@ -60,7 +67,7 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
     ]),
     shopping_items: new Set([
         'id', 'name', 'category', 'quantity', 'unit', 'price', 'is_checked',
-        'notes', 'created_at', 'updated_at',
+        'notes', 'homebox_entity_id', 'created_at', 'updated_at',
     ]),
     shopping_list_templates: new Set([
         'id', 'name', 'items', 'created_at', 'updated_at',
@@ -92,7 +99,7 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
     recurring_expenses: new Set([
         'id', 'label', 'amount', 'category', 'debit_day', 'is_active',
         'is_expense', 'start_date', 'recurrence_frequency', 'recurrence_interval',
-        'recurrence_until', 'created_at', 'updated_at',
+        'recurrence_until', 'account_id', 'created_at', 'updated_at',
     ]),
     recurring_expense_logs: new Set([
         'id', 'recurring_expense_id', 'month', 'year', 'occurrence_date',
@@ -107,13 +114,14 @@ const IMPORT_COLUMNS: Record<string, ReadonlySet<string>> = {
     ]),
     pantry_items: new Set([
         'id', 'name', 'quantity', 'unit', 'location', 'expires_on', 'barcode', 'notes',
-        'created_at', 'updated_at',
+        'grocy_product_id', 'created_at', 'updated_at',
     ]),
 };
 
 // node-postgres serializes JavaScript arrays as PostgreSQL arrays. These columns
 // are JSONB, so explicitly JSON-encode them before binding.
 const JSONB_COLUMNS: Record<string, ReadonlySet<string>> = {
+    family_members: new Set(['match_aliases']),
     tasks: new Set(['assigned_to']),
     recipes: new Set(['ingredients', 'instructions', 'tags']),
     shopping_list_templates: new Set(['items']),
@@ -187,7 +195,7 @@ const validDebitDay = (value: unknown): number | null => {
 
 const loadOwnedIds = async (
     client: PoolClient,
-    table: 'family_members' | 'recipes' | 'tasks' | 'recurring_expenses',
+    table: 'family_members' | 'recipes' | 'tasks' | 'recurring_expenses' | 'budget_accounts',
     ownerId: string
 ): Promise<Set<string>> => {
     const result = await client.query(
@@ -273,6 +281,8 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
             recurringExpenses,
             recurringExpenseLogs,
             kakeiboMonths,
+            budgetAccounts,
+            budgetTransfers,
             familyPosts,
             familyPostSeen,
             pantryItems,
@@ -334,6 +344,8 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
             query('SELECT * FROM recurring_expenses WHERE user_id = $1', [userId]),
             query('SELECT * FROM recurring_expense_logs WHERE user_id = $1', [userId]),
             query('SELECT * FROM kakeibo_months WHERE user_id = $1', [userId]),
+            query('SELECT * FROM budget_accounts WHERE user_id = $1', [userId]),
+            query('SELECT * FROM budget_transfers WHERE user_id = $1', [userId]),
             query('SELECT * FROM family_posts WHERE user_id = $1', [userId]),
             query(
                 `SELECT fps.*
@@ -374,6 +386,8 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
             recurring_expenses: recurringExpenses.rows,
             recurring_expense_logs: recurringExpenseLogs.rows,
             kakeibo_months: kakeiboMonths.rows,
+            budget_accounts: budgetAccounts.rows,
+            budget_transfers: budgetTransfers.rows,
             family_posts: familyPosts.rows,
             family_post_seen: familyPostSeen.rows,
             pantry_items: pantryItems.rows,
@@ -711,11 +725,26 @@ router.post('/import', requireParent, importBodyParser, async (req: AuthRequest,
         });
         const taskIds = await loadOwnedIds(client, 'tasks', userId);
 
+        // Accounts first: budget items and transfers point at them, and only
+        // at accounts of this family.
+        await importRows('budget_accounts', importData.budget_accounts);
+        const budgetAccountIds = await loadOwnedIds(client, 'budget_accounts', userId);
+        const ownedAccount = (value: unknown) => {
+            const id = sourceId(value);
+            return id && budgetAccountIds.has(id) ? id : null;
+        };
+        await importRows('budget_transfers', importData.budget_transfers, (row) => {
+            row.from_account_id = ownedAccount(row.from_account_id);
+            row.to_account_id = ownedAccount(row.to_account_id);
+            return row.from_account_id && row.to_account_id ? row : null;
+        });
+
         await importRows('budget_entries', importData.budget_entries, (row) => {
             const assignedTo = sourceId(row.assigned_to);
             row.assigned_to = assignedTo && familyMemberIds.has(assignedTo)
                 ? assignedTo
                 : null;
+            row.account_id = ownedAccount(row.account_id);
             return row;
         });
         await importRows('budget_limits', importData.budget_limits);
@@ -792,6 +821,7 @@ router.post('/import', requireParent, importBodyParser, async (req: AuthRequest,
             }
             const id = sourceId(row.id);
             if (id) debitDays.set(id, debitDay);
+            row.account_id = ownedAccount(row.account_id);
             return row;
         });
         const recurringExpenseIds = await loadOwnedIds(

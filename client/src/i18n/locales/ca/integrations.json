@@ -9,6 +9,13 @@
   },
   "lastSync": "Sincronitzat {{date}}",
   "syncTitle": "Sincronitza",
+  "autoSync": {
+    "label": "Sincronitzar sol",
+    "off": "Mai",
+    "hourly": "Cada hora",
+    "six": "Cada 6 hores",
+    "daily": "Un cop al dia"
+  },
   "disconnectTitle": "Desconnecta",
   "confirmDisconnect": "Vols desconnectar aquesta integració?",
   "modal": {
@@ -18,7 +25,8 @@
     "connecting": "Connectant…",
     "connectBtn": "Connecta",
     "encrypted": "Les credencials es xifren amb AES-256 i només es desen al teu servidor.",
-    "error": "Error"
+    "error": "Error",
+    "chooseFile": "Tria el fitxer"
   },
   "syncs": {
     "recipes": "Receptes",
@@ -32,7 +40,7 @@
   "catalog": {
     "mealie": {
       "tagline": "Gestor de receptes",
-      "description": "Importa receptes i menús des de la teva instància de Mealie autoallotjada.",
+      "description": "Importa les teves receptes i el que queda per comprar a les llistes de la compra de Mealie.",
       "urlLabel": "URL de la instància",
       "urlPlaceholder": "https://mealie.mydomain.com",
       "keyLabel": "Clau de l'API",
@@ -58,11 +66,19 @@
     },
     "grocy": {
       "tagline": "Gestió de la llar",
-      "description": "Sincronitza la llista de la compra i l'inventari de Grocy.",
+      "description": "Porta la teva llista de la compra de Grocy, i el seu estoc al rebost.",
       "urlLabel": "URL de la instància",
       "urlPlaceholder": "https://grocy.mydomain.com",
       "keyLabel": "Clau de l'API",
       "keyPlaceholder": "de Grocy > gestionar > API keys"
+    },
+    "homebox": {
+      "tagline": "Inventari de la llar",
+      "description": "Porta al calendari el manteniment i les fins de garantia de Homebox.",
+      "urlLabel": "URL de la instància",
+      "urlPlaceholder": "https://homebox.elmeudomini.com",
+      "keyLabel": "Clau de l'API",
+      "keyPlaceholder": "Una clau API creada a Homebox"
     },
     "nextcloud": {
       "tagline": "Núvol personal",
@@ -81,6 +97,19 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "Clau de l'API",
       "keyPlaceholder": "de Immich > compte configuració > API keys"
+    },
+    "googlecalendar": {
+      "name": "Google Calendar",
+      "tagline": "Les vostres cites a Google Calendar",
+      "description": "Envia les cites escrites a OpenFamily a un calendari de Google que triïs, a mesura que canvien. Funciona encara que el teu servidor no sigui accessible des d’Internet.",
+      "keyLabel": "Clau del compte de servei (fitxer JSON)",
+      "keyPlaceholder": "Enganxa el contingut del fitxer de clau, o tria el fitxer a sota",
+      "calendarLabel": "ID del calendari",
+      "calendarPlaceholder": "abc123@group.calendar.google.com",
+      "step1": "A la consola de Google Cloud, crea un projecte, activa l’API de Google Calendar, després crea un compte de servei i baixa’n una clau JSON.",
+      "step2": "A Google Calendar, obre la configuració del calendari que vols omplir i comparteix-lo amb l’adreça del compte de servei, amb «Fer canvis als esdeveniments».",
+      "step3": "Enganxa aquí la clau, amb l’ID del calendari que surt a «Integra el calendari» a la mateixa configuració.",
+      "confirmDisconnect": "Vols desconnectar Google Calendar? Les cites que OpenFamily ha posat en aquest calendari se’n trauran."
     }
   },
   "outside": {
@@ -129,5 +158,28 @@
     "unreachable": "Ara mateix no es pot accedir a Immich.",
     "gone_one": "Un àlbum triat ja no existeix a Immich.",
     "gone_other": "{{count}} àlbums triats ja no existeixen a Immich."
+  },
+  "nextcloudCalendars": {
+    "title": "Calendaris a importar",
+    "hint": "Tria quins calendaris arriben a OpenFamily i per a qui són els seus esdeveniments. Els esdeveniments ja importats sense ningú els reben a la propera sincronització; les persones canviades a mà es mantenen.",
+    "for": "Per a",
+    "none": "Aquest compte no té cap calendari.",
+    "saved": "Desat. S'aplica a la propera sincronització.",
+    "error": "No s'ha pogut desar. Torna-ho a provar.",
+    "unreachable": "Ara mateix no es pot accedir a Nextcloud."
+  },
+  "homeboxSearch": {
+    "title": "Cercar a Homebox",
+    "hint": "Troba on es guarda una cosa i quantes en queden.",
+    "pantryTitle": "En altres llocs de la casa",
+    "pantryHint": "Cerca a l’inventari de Homebox: eines, recanvis, electrodomèstics.",
+    "label": "Cercar a Homebox",
+    "placeholder": "P. ex.: trepant, bombetes",
+    "search": "Cerca",
+    "searching": "Cercant…",
+    "empty": "Res a Homebox coincideix amb «{{query}}».",
+    "unreachable": "Ara mateix no es pot accedir a Homebox.",
+    "quantity": "Quant.: {{value}}",
+    "open": "Obre a Homebox"
   }
 }

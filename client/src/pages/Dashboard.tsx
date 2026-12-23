@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useAuth, DEFAULT_DASHBOARD_PREFS, type DashboardPrefs, type DashboardWidget } from '../contexts/AuthContext';
 import { formatCurrency } from '../lib/utils';
 import { dateLocale, formatDateTime, formatTime, intlLocale, isoWeekdayAtOffset, weekStartsOn, datePattern } from '../i18n/format';
+import { dueMoment, dueTime } from '../lib/taskDue';
 import {
     ShoppingCart, CheckSquare, Calendar, Wallet, AlertCircle, ChevronRight, Clock,
     SlidersHorizontal, Eye, EyeOff, ArrowUp, ArrowDown, CalendarDays,
@@ -94,6 +95,8 @@ interface PlanningEntry {
     start_time: string;
     end_time: string;
     location?: string;
+    // Dates on which a weekly entry does not happen, 'YYYY-MM-DD'.
+    excluded_dates?: string[];
 }
 
 interface LatestFamilyPost {
@@ -492,7 +495,10 @@ const Dashboard: React.FC = () => {
             dayOfWeek: isoWeekdayAtOffset(i),
         })).map((day) => ({
             ...day,
-            items: planning.filter((entry) => entry.day_of_week === day.dayOfWeek),
+            // An occurrence cancelled for that date is not happening: it stays
+            // struck through on the Planning page, and is left out here (#168).
+            items: planning.filter((entry) => entry.day_of_week === day.dayOfWeek
+                && !(entry.excluded_dates ?? []).includes(format(day.date, 'yyyy-MM-dd'))),
         })).filter((day) => day.items.length > 0);
 
         return (
@@ -706,7 +712,8 @@ const Dashboard: React.FC = () => {
                 {open.length === 0 ? emptyLine(t('dashboard:cards.tasksEmpty')) : (
                     <ul className="divide-y divide-border">
                         {open.slice(0, CARD_LINES).map((task) => {
-                            const late = task.due_date ? differenceInCalendarDays(dayOf(task.due_date), new Date()) < 0 : false;
+                            // Late once its time has passed, or once its day is over.
+                            const late = task.due_date ? dueMoment(task.due_date) < new Date() : false;
                             return (
                                 <li key={task.id} className="flex items-center justify-between gap-3 py-2">
                                     <span className="min-w-0">
@@ -720,6 +727,7 @@ const Dashboard: React.FC = () => {
                                     {task.due_date && (
                                         <span className={`shrink-0 text-micro ${late ? 'font-medium text-danger' : 'text-muted-foreground'}`}>
                                             {isSameDay(dayOf(task.due_date), new Date()) ? t('common:actions.today') : format(dayOf(task.due_date), datePattern('d MMM'), { locale: dateLocale() })}
+                                            {dueTime(task.due_date) && ` ${formatTime(dueTime(task.due_date))}`}
                                         </span>
                                     )}
                                 </li>

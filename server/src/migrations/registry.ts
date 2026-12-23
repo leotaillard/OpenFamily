@@ -382,4 +382,133 @@ export const coreMigrations: readonly Migration[] = [
             'ALTER TABLE appointments ADD COLUMN recurrence_weekdays INTEGER[]',
         ],
     },
+    {
+        // Being told when a task is given to you (#160): on unless the person
+        // turns it off in Settings. It is a choice of the account, not of the family.
+        id: 'core/0018-notify-task-assigned',
+        statements: [
+            'ALTER TABLE users ADD COLUMN notify_task_assigned BOOLEAN NOT NULL DEFAULT true',
+        ],
+    },
+    {
+        // The family's accounts (#167): bank account, savings, cash. An account
+        // starts from a balance known on a date. A budget item, one-off or
+        // recurring, can be put on an account, and money can be moved from one
+        // account to another. Deleting an account leaves its items in the budget.
+        id: 'core/0019-budget-accounts',
+        statements: [
+            `CREATE TABLE budget_accounts (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name VARCHAR(80) NOT NULL,
+                kind VARCHAR(20) NOT NULL DEFAULT 'checking',
+                initial_balance DECIMAL(12, 2) NOT NULL DEFAULT 0,
+                opening_date DATE NOT NULL DEFAULT CURRENT_DATE,
+                position INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )`,
+            'CREATE INDEX idx_budget_accounts_user ON budget_accounts(user_id)',
+            'ALTER TABLE budget_entries ADD COLUMN account_id UUID REFERENCES budget_accounts(id) ON DELETE SET NULL',
+            'ALTER TABLE recurring_expenses ADD COLUMN account_id UUID REFERENCES budget_accounts(id) ON DELETE SET NULL',
+            'CREATE INDEX idx_budget_entries_account ON budget_entries(account_id) WHERE account_id IS NOT NULL',
+            `CREATE TABLE budget_transfers (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                from_account_id UUID NOT NULL REFERENCES budget_accounts(id) ON DELETE CASCADE,
+                to_account_id UUID NOT NULL REFERENCES budget_accounts(id) ON DELETE CASCADE,
+                amount DECIMAL(12, 2) NOT NULL CHECK (amount > 0),
+                date DATE NOT NULL,
+                note TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CHECK (from_account_id <> to_account_id)
+            )`,
+            'CREATE INDEX idx_budget_transfers_user ON budget_transfers(user_id, date)',
+        ],
+    },
+    {
+        // A bought item added to the family's Homebox inventory: the id of the
+        // entity it became there, so it is added once and can be linked to.
+        id: 'core/0020-shopping-homebox-entity',
+        statements: [
+            'ALTER TABLE shopping_items ADD COLUMN homebox_entity_id TEXT',
+        ],
+    },
+    {
+        // Notifications on the phone app. A WebView has no web push, so the
+        // app checks in the background with a token of its own, which reads
+        // that account's notifications only. delivered_until is how far it
+        // has shown them; url is where a notification opens.
+        id: 'core/0021-notification-devices',
+        statements: [
+            `CREATE TABLE notification_devices (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE,
+                token_version INTEGER NOT NULL,
+                delivered_until TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_seen_at TIMESTAMP
+            )`,
+            'CREATE INDEX idx_notification_devices_user ON notification_devices(user_id)',
+            'ALTER TABLE notifications ADD COLUMN url TEXT',
+            'CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at)',
+        ],
+    },
+    {
+        // Integrations that sync by themselves (issue #176): every
+        // auto_sync_hours hours, 0 for never; last_attempt_at is the last try,
+        // a success or not, so a server that is down is not called every few
+        // minutes. integration_imported_items remembers each item of another
+        // program's shopping list once brought over, so an item ticked or
+        // removed here does not come back at the next sync. grocy_product_id
+        // ties a pantry item to the Grocy product whose stock it shows (#178).
+        id: 'core/0022-integration-sync',
+        statements: [
+            'ALTER TABLE integrations ADD COLUMN auto_sync_hours INTEGER NOT NULL DEFAULT 0',
+            'ALTER TABLE integrations ADD COLUMN last_attempt_at TIMESTAMP WITH TIME ZONE',
+            `CREATE TABLE integration_imported_items (
+                integration_id UUID NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+                external_id TEXT NOT NULL,
+                imported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (integration_id, external_id)
+            )`,
+            'ALTER TABLE pantry_items ADD COLUMN grocy_product_id TEXT',
+            'CREATE UNIQUE INDEX idx_pantry_items_grocy ON pantry_items(user_id, grocy_product_id) WHERE grocy_product_id IS NOT NULL',
+        ],
+    },
+    {
+        // Events from another calendar given to the family members they name
+        // (lib/calendarMatching): nicknames to find each member by, a switch on
+        // each followed calendar, and a mark on an event whose people were
+        // chosen by hand, which a refresh then leaves alone.
+        id: 'core/0023-calendar-people',
+        statements: [
+            "ALTER TABLE family_members ADD COLUMN IF NOT EXISTS match_aliases JSONB NOT NULL DEFAULT '[]'::jsonb",
+            'ALTER TABLE calendar_subscriptions ADD COLUMN IF NOT EXISTS match_members BOOLEAN NOT NULL DEFAULT false',
+            'ALTER TABLE appointments ADD COLUMN IF NOT EXISTS members_set_by_hand BOOLEAN NOT NULL DEFAULT false',
+            // People changed on a followed event before this mark existed.
+            `UPDATE appointments a SET members_set_by_hand = true
+             FROM calendar_subscriptions s
+             WHERE a.subscription_id = s.id AND a.family_member_ids IS DISTINCT FROM s.family_member_ids`,
+        ],
+    },
+    {
+        // The family's appointments sent to a Google calendar (#184): each
+        // event written there, with the appointment it comes from and a hash
+        // of what was sent, so that only what changed is sent again and what
+        // was removed here is removed there.
+        id: 'core/0024-google-calendar-push',
+        statements: [
+            `CREATE TABLE IF NOT EXISTS google_calendar_events (
+                integration_id UUID NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+                event_id TEXT NOT NULL,
+                appointment_id UUID NOT NULL,
+                calendar_id TEXT NOT NULL,
+                hash TEXT NOT NULL,
+                PRIMARY KEY (integration_id, event_id)
+            )`,
+        ],
+    },
 ];

@@ -1,14 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ALargeSmall, Check, Monitor, Moon, Palette, PanelBottom, PanelLeft, PanelRight, Sidebar, Square, Squircle, Sun, Type } from 'lucide-react';
+import { ALargeSmall, Check, Monitor, MonitorSmartphone, Moon, Palette, PanelBottom, PanelLeft, PanelRight, Rows2, Rows4, Sidebar, Square, Squircle, Sun, Type } from 'lucide-react';
 import { Card, CardContent } from '../ui';
-import { ACCENTS, useTheme, type Accent, type Corners, type NavStyle, type TextSize } from '../../contexts/ThemeContext';
+import { ACCENTS, useTheme, type Accent, type Corners, type NavStyle, type TextSize, type Density } from '../../contexts/ThemeContext';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
 type Option<T extends string> = { value: T; label: string; icon: typeof Sun };
 
 // The colour shown in each swatch: the accent as the light theme draws it.
-const SWATCH: Record<Accent, string> = {
+const SWATCH: Record<Exclude<Accent, 'phone'>, string> = {
     coral: '#dc4a60',
     blue: '#2563eb',
     green: '#1f8a5b',
@@ -25,7 +25,13 @@ const SWATCH: Record<Accent, string> = {
  */
 const AppearanceCard: React.FC = () => {
     const { t } = useTranslation('settings');
-    const { theme, setTheme, navStyle, setNavStyle, accent, setAccent, corners, setCorners, textSize, setTextSize } = useTheme();
+    const { theme, setTheme, navStyle, setNavStyle, accent, setAccent, phoneColors, corners, setCorners, textSize, setTextSize, density, setDensity } = useTheme();
+    // The phone's colours come first when the phone has some (Android 12+).
+    const swatches: Array<{ value: Accent; color: string }> = [
+        ...(phoneColors ? [{ value: 'phone' as const, color: phoneColors.swatch }] : []),
+        ...ACCENTS.filter((value): value is Exclude<Accent, 'phone'> => value !== 'phone')
+            .map((value) => ({ value, color: SWATCH[value] })),
+    ];
 
     const themes: Option<ThemeChoice>[] = [
         { value: 'light', label: t('appearance.themeLight'), icon: Sun },
@@ -45,6 +51,11 @@ const AppearanceCard: React.FC = () => {
     const textSizes: Option<TextSize>[] = [
         { value: 'normal', label: t('appearance.textNormal'), icon: Type },
         { value: 'large', label: t('appearance.textLarge'), icon: ALargeSmall },
+    ];
+    const densities: Option<Density>[] = [
+        { value: 'auto', label: t('appearance.densityAuto'), icon: MonitorSmartphone },
+        { value: 'comfortable', label: t('appearance.densityComfortable'), icon: Rows2 },
+        { value: 'compact', label: t('appearance.densityCompact'), icon: Rows4 },
     ];
 
     const choice = <T extends string>(label: string, current: T, options: Option<T>[], onChange: (value: T) => void) => (
@@ -90,8 +101,9 @@ const AppearanceCard: React.FC = () => {
                             <div role="radiogroup" aria-label={t('appearance.accent')}>
                                 <p className="mb-1.5 text-micro font-medium text-muted-foreground">{t('appearance.accent')}</p>
                                 <div className="flex flex-wrap gap-2">
-                                    {ACCENTS.map((value) => {
-                                        const active = value === accent;
+                                    {swatches.map(({ value, color }) => {
+                                        // Without the phone's colours, its choice shows as coral.
+                                        const active = value === accent || (accent === 'phone' && !phoneColors && value === 'coral');
                                         return (
                                             <button
                                                 key={value}
@@ -104,7 +116,7 @@ const AppearanceCard: React.FC = () => {
                                                 className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                                                     active ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card' : ''
                                                 }`}
-                                                style={{ backgroundColor: SWATCH[value] }}
+                                                style={{ backgroundColor: color }}
                                             >
                                                 {active && <Check className="h-4 w-4" aria-hidden="true" />}
                                             </button>
@@ -115,6 +127,10 @@ const AppearanceCard: React.FC = () => {
 
                             {choice(t('appearance.corners'), corners, cornerChoices, setCorners)}
                             {choice(t('appearance.text'), textSize, textSizes, setTextSize)}
+                            <div>
+                                {choice(t('appearance.density'), density, densities, setDensity)}
+                                <p className="mt-1.5 text-micro text-muted-foreground">{t('appearance.densityHint')}</p>
+                            </div>
                             {choice(t('appearance.navigation'), navStyle, navigations, setNavStyle)}
                             <p className="text-micro text-muted-foreground">{t('appearance.navHint')}</p>
                         </div>

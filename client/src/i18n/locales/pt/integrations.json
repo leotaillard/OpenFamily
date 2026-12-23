@@ -9,6 +9,13 @@
   },
   "lastSync": "Sincronizado em {{date}}",
   "syncTitle": "Sincronizar",
+  "autoSync": {
+    "label": "Sincronizar sozinho",
+    "off": "Nunca",
+    "hourly": "A cada hora",
+    "six": "A cada 6 horas",
+    "daily": "Uma vez por dia"
+  },
   "disconnectTitle": "Desconectar",
   "confirmDisconnect": "Desconectar esta integração?",
   "modal": {
@@ -18,7 +25,8 @@
     "connecting": "Conectando…",
     "connectBtn": "Conectar",
     "encrypted": "As credenciais são criptografadas com AES-256 e armazenadas apenas no seu servidor.",
-    "error": "Erro"
+    "error": "Erro",
+    "chooseFile": "Escolher o arquivo"
   },
   "syncs": {
     "recipes": "Receitas",
@@ -32,7 +40,7 @@
   "catalog": {
     "mealie": {
       "tagline": "Gerenciador de receitas",
-      "description": "Importe suas receitas e cardápios a partir da sua instância autohospedada do Mealie.",
+      "description": "Importe suas receitas e o que falta comprar nas suas listas de compras do Mealie.",
       "urlLabel": "URL da Instância",
       "urlPlaceholder": "https://mealie.meudominio.com",
       "keyLabel": "Chave de API",
@@ -58,11 +66,19 @@
     },
     "grocy": {
       "tagline": "Gerenciamento residencial",
-      "description": "Sincronize sua lista de compras e seu estoque a partir do Grocy.",
+      "description": "Traga sua lista de compras do Grocy, e o estoque para a despensa.",
       "urlLabel": "URL da Instância",
       "urlPlaceholder": "https://grocy.meudominio.com",
       "keyLabel": "Chave de API",
       "keyPlaceholder": "Obtida em Grocy > Gerenciar > Chaves de API"
+    },
+    "homebox": {
+      "tagline": "Inventário da casa",
+      "description": "Coloque no calendário as manutenções e os fins de garantia do Homebox.",
+      "urlLabel": "URL da Instância",
+      "urlPlaceholder": "https://homebox.meudominio.com",
+      "keyLabel": "Chave de API",
+      "keyPlaceholder": "Uma chave API criada no Homebox"
     },
     "nextcloud": {
       "tagline": "Nuvem pessoal",
@@ -81,6 +97,19 @@
       "urlPlaceholder": "https://immich.meudominio.com",
       "keyLabel": "Chave de API",
       "keyPlaceholder": "Obtida em Immich > Configurações de conta > Chaves de API"
+    },
+    "googlecalendar": {
+      "name": "Google Agenda",
+      "tagline": "Seus compromissos no Google Agenda",
+      "description": "Envia os compromissos escritos no OpenFamily para uma agenda do Google à sua escolha, conforme mudam. Funciona mesmo quando o seu servidor não é acessível pela Internet.",
+      "keyLabel": "Chave da conta de serviço (arquivo JSON)",
+      "keyPlaceholder": "Cole o conteúdo do arquivo de chave, ou escolha o arquivo abaixo",
+      "calendarLabel": "ID da agenda",
+      "calendarPlaceholder": "abc123@group.calendar.google.com",
+      "step1": "No console do Google Cloud, crie um projeto, ative a API Google Calendar, depois crie uma conta de serviço e baixe uma chave JSON para ela.",
+      "step2": "No Google Agenda, abra as configurações da agenda a preencher e compartilhe-a com o endereço da conta de serviço, com “Fazer alterações nos eventos”.",
+      "step3": "Cole a chave aqui, com o ID da agenda mostrado em “Integrar agenda” nas mesmas configurações.",
+      "confirmDisconnect": "Desconectar o Google Agenda? Os compromissos que o OpenFamily colocou nessa agenda serão retirados dela."
     }
   },
   "outside": {
@@ -129,5 +158,28 @@
     "unreachable": "Não é possível acessar o Immich no momento.",
     "gone_one": "Um álbum escolhido não existe mais no Immich.",
     "gone_other": "{{count}} álbuns escolhidos não existem mais no Immich."
+  },
+  "nextcloudCalendars": {
+    "title": "Agendas a importar",
+    "hint": "Escolha quais agendas entram no OpenFamily e para quem são os eventos. Os eventos já importados sem ninguém os recebem na próxima sincronização; as pessoas alteradas à mão permanecem.",
+    "for": "Para",
+    "none": "Esta conta não tem nenhuma agenda.",
+    "saved": "Salvo. Vale a partir da próxima sincronização.",
+    "error": "Não foi possível salvar. Tente de novo.",
+    "unreachable": "Não é possível acessar o Nextcloud no momento."
+  },
+  "homeboxSearch": {
+    "title": "Procurar no Homebox",
+    "hint": "Veja onde algo está guardado e quantos há.",
+    "pantryTitle": "Em outros lugares da casa",
+    "pantryHint": "Pesquise no inventário do Homebox: ferramentas, peças de reposição, eletrodomésticos.",
+    "label": "Pesquisar no Homebox",
+    "placeholder": "Ex.: furadeira, lâmpadas",
+    "search": "Pesquisar",
+    "searching": "Pesquisando…",
+    "empty": "Nada no Homebox corresponde a “{{query}}”.",
+    "unreachable": "Não é possível acessar o Homebox no momento.",
+    "quantity": "Qtd.: {{value}}",
+    "open": "Abrir no Homebox"
   }
 }

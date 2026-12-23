@@ -9,6 +9,13 @@
   },
   "lastSync": "同步于 {{date}}",
   "syncTitle": "同步",
+  "autoSync": {
+    "label": "自动同步",
+    "off": "从不",
+    "hourly": "每小时",
+    "six": "每 6 小时",
+    "daily": "每天一次"
+  },
   "disconnectTitle": "断开连接",
   "confirmDisconnect": "断开此集成？",
   "modal": {
@@ -18,7 +25,8 @@
     "connecting": "正在连接……",
     "connectBtn": "连接",
     "encrypted": "凭据使用 AES-256 加密，并且只存储在你的服务器上。",
-    "error": "错误"
+    "error": "错误",
+    "chooseFile": "选择文件"
   },
   "syncs": {
     "recipes": "食谱",
@@ -32,7 +40,7 @@
   "catalog": {
     "mealie": {
       "tagline": "食谱管理器",
-      "description": "从自托管的 Mealie 实例导入食谱和菜单。",
+      "description": "导入你的食谱，以及 Mealie 购物清单上还要买的东西。",
       "urlLabel": "实例 URL",
       "urlPlaceholder": "https://mealie.mydomain.com",
       "keyLabel": "API 密钥",
@@ -58,11 +66,19 @@
     },
     "grocy": {
       "tagline": "家庭管理",
-      "description": "同步 Grocy 中的购物清单和库存。",
+      "description": "同步 Grocy 的购物清单，并把库存导入储藏室。",
       "urlLabel": "实例 URL",
       "urlPlaceholder": "https://grocy.mydomain.com",
       "keyLabel": "API 密钥",
       "keyPlaceholder": "在 Grocy > 管理 > API 密钥中获取"
+    },
+    "homebox": {
+      "tagline": "家庭物品清单",
+      "description": "把 Homebox 中的维护计划和保修到期日放进日历。",
+      "urlLabel": "实例 URL",
+      "urlPlaceholder": "https://homebox.mydomain.com",
+      "keyLabel": "API 密钥",
+      "keyPlaceholder": "在 Homebox 中创建的 API 密钥"
     },
     "nextcloud": {
       "tagline": "个人云",
@@ -81,6 +97,19 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "API 密钥",
       "keyPlaceholder": "在 Immich > 账号设置 > API 密钥中获取"
+    },
+    "googlecalendar": {
+      "name": "Google 日历",
+      "tagline": "您的约会同步到 Google 日历",
+      "description": "将在 OpenFamily 中写下的约会随时发送到您选择的 Google 日历。即使您的服务器无法从互联网访问也能使用。",
+      "keyLabel": "服务账号密钥（JSON 文件）",
+      "keyPlaceholder": "粘贴密钥文件的内容，或在下方选择该文件",
+      "calendarLabel": "日历 ID",
+      "calendarPlaceholder": "abc123@group.calendar.google.com",
+      "step1": "在 Google Cloud 控制台中创建一个项目，启用 Google Calendar API，然后创建一个服务账号并为其下载 JSON 密钥。",
+      "step2": "在 Google 日历中打开要填写的日历的设置，将其共享给服务账号的地址，并选择“更改活动”权限。",
+      "step3": "在此粘贴密钥，以及同一设置中“集成日历”下显示的日历 ID。",
+      "confirmDisconnect": "断开 Google 日历？OpenFamily 放入该日历的约会将从中移除。"
     }
   },
   "outside": {
@@ -128,5 +157,28 @@
     "error": "保存失败，请重试。",
     "unreachable": "目前无法连接 Immich。",
     "gone_other": "有 {{count}} 个已选相册在 Immich 中已不存在。"
+  },
+  "nextcloudCalendars": {
+    "title": "要导入的日历",
+    "hint": "选择哪些日历导入 OpenFamily，以及其中的事件属于谁。已导入且未指定成员的事件会在下次同步时获得成员；手动修改过的成员保持不变。",
+    "for": "属于",
+    "none": "此账户没有日历。",
+    "saved": "已保存，下次同步时生效。",
+    "error": "保存失败，请重试。",
+    "unreachable": "目前无法连接 Nextcloud。"
+  },
+  "homeboxSearch": {
+    "title": "在 Homebox 中查找",
+    "hint": "查找物品放在哪里，以及还剩多少。",
+    "pantryTitle": "家中其他地方",
+    "pantryHint": "搜索 Homebox 库存：工具、备件、家电。",
+    "label": "搜索 Homebox",
+    "placeholder": "例如：电钻、灯泡",
+    "search": "搜索",
+    "searching": "正在搜索…",
+    "empty": "Homebox 中没有与“{{query}}”匹配的物品。",
+    "unreachable": "目前无法连接 Homebox。",
+    "quantity": "数量：{{value}}",
+    "open": "在 Homebox 中打开"
   }
 }

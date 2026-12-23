@@ -9,6 +9,13 @@
   },
   "lastSync": "Synced {{date}}",
   "syncTitle": "Sync",
+  "autoSync": {
+    "label": "Sync by itself",
+    "off": "Never",
+    "hourly": "Every hour",
+    "six": "Every 6 hours",
+    "daily": "Once a day"
+  },
   "disconnectTitle": "Disconnect",
   "confirmDisconnect": "Disconnect this integration?",
   "modal": {
@@ -18,7 +25,8 @@
     "connecting": "Connecting…",
     "connectBtn": "Connect",
     "encrypted": "Credentials are AES-256 encrypted and stored on your server only.",
-    "error": "Error"
+    "error": "Error",
+    "chooseFile": "Choose the file"
   },
   "syncs": {
     "recipes": "Recipes",
@@ -32,7 +40,7 @@
   "catalog": {
     "mealie": {
       "tagline": "Recipe manager",
-      "description": "Import your recipes and menus from your self-hosted Mealie instance.",
+      "description": "Import your recipes, and what is left to buy on your Mealie shopping lists.",
       "urlLabel": "Instance URL",
       "urlPlaceholder": "https://mealie.mydomain.com",
       "keyLabel": "API key",
@@ -58,11 +66,19 @@
     },
     "grocy": {
       "tagline": "Household management",
-      "description": "Sync your shopping list and stock from Grocy.",
+      "description": "Bring over your Grocy shopping list, and its stock into the pantry.",
       "urlLabel": "Instance URL",
       "urlPlaceholder": "https://grocy.mydomain.com",
       "keyLabel": "API key",
       "keyPlaceholder": "From Grocy > Manage > API keys"
+    },
+    "homebox": {
+      "tagline": "Home inventory",
+      "description": "Put Homebox maintenance and warranty end dates in your calendar.",
+      "urlLabel": "Instance URL",
+      "urlPlaceholder": "https://homebox.mydomain.com",
+      "keyLabel": "API key",
+      "keyPlaceholder": "An API key created in Homebox"
     },
     "nextcloud": {
       "tagline": "Personal cloud",
@@ -81,6 +97,19 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "API key",
       "keyPlaceholder": "From Immich > Account settings > API keys"
+    },
+    "googlecalendar": {
+      "name": "Google Calendar",
+      "tagline": "Your appointments in Google Calendar",
+      "description": "Send the appointments written in OpenFamily to a Google calendar you choose, as they change. Works even when your server cannot be reached from the Internet.",
+      "keyLabel": "Service account key (JSON file)",
+      "keyPlaceholder": "Paste the content of the key file, or choose the file below",
+      "calendarLabel": "Calendar ID",
+      "calendarPlaceholder": "abc123@group.calendar.google.com",
+      "step1": "In the Google Cloud console, create a project, turn on the Google Calendar API, then create a service account and download a JSON key for it.",
+      "step2": "In Google Calendar, open the settings of the calendar to fill and share it with the service account’s address, with “Make changes to events”.",
+      "step3": "Paste the key here, with the calendar ID shown under “Integrate calendar” in the same settings.",
+      "confirmDisconnect": "Disconnect Google Calendar? The appointments OpenFamily put in that calendar will be removed from it."
     }
   },
   "outside": {
@@ -129,5 +158,28 @@
     "unreachable": "Immich cannot be reached right now.",
     "gone_one": "One chosen album no longer exists in Immich.",
     "gone_other": "{{count}} chosen albums no longer exist in Immich."
+  },
+  "nextcloudCalendars": {
+    "title": "Calendars to import",
+    "hint": "Choose which calendars come into OpenFamily, and who their events are for. Events already imported without anyone get them at the next sync; people you changed by hand stay.",
+    "for": "For",
+    "none": "This account has no calendar.",
+    "saved": "Saved. It applies at the next sync.",
+    "error": "Could not be saved. Try again.",
+    "unreachable": "Nextcloud cannot be reached right now."
+  },
+  "homeboxSearch": {
+    "title": "Find in Homebox",
+    "hint": "Look up where something is kept, and how many there are.",
+    "pantryTitle": "Elsewhere in the house",
+    "pantryHint": "Search the Homebox inventory: tools, spare parts, appliances.",
+    "label": "Search Homebox",
+    "placeholder": "E.g. drill, light bulbs",
+    "search": "Search",
+    "searching": "Searching…",
+    "empty": "Nothing in Homebox matches “{{query}}”.",
+    "unreachable": "Homebox cannot be reached right now.",
+    "quantity": "Qty: {{value}}",
+    "open": "Open in Homebox"
   }
 }

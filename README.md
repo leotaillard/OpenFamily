@@ -56,17 +56,17 @@ budget, all in one place, on your own server.
 | 🗓️ **Weekly planning** | Work hours and school timetables per family member |
 | 🍳 **Recipes** | Family library, advanced filters, prep/cook times |
 | 🍽️ **Meal planner** | Weekly view, PDF export, linked recipes |
-| 💰 **Budget** | Monthly tracking, **charts**, **per-category limits with alerts**, recurring debits |
+| 💰 **Budget** | Monthly tracking, **charts**, **per-category limits with alerts**, recurring debits, **accounts with their balance** and transfers between them |
 | 👨‍👩‍👧‍👦 **Family** | Member profiles, health info, emergency contacts |
 | 🔄 **Real-time sync** | Instant updates across every device (WebSocket) |
-| 🔔 **Notifications** | Appointment reminders, task alerts (Web Push VAPID) + in-app |
+| 🔔 **Notifications** | Appointment reminders, task alerts, birthdays: Web Push (VAPID) in the browser, native notifications in the Android app, and in-app |
 | 🖼️ **Wall & e-paper displays** | Full-screen kiosk for a tablet, with a screensaver (photos or a moving clock) for screens left on all day, and **display links**: a login-free page of the family's day for an e-paper frame (InkyPi), an e-reader or any screen that cannot sign in |
 | 🔌 **API, tokens & webhooks** | A [documented API](API.md) for Home Assistant, Gladys Assistant, n8n or a script: personal tokens, read-only or read-write and revocable at any time, real-time updates over WebSocket, and webhooks that call your tools when the family's data changes |
 | 🤖 **AI assistant** *(optional)* | Say it in plain language ("lasagna on Thursday evening, and remind Mia about her swimming bag") and it lands in the right place, and get menu ideas from your recipes. Works with a local model (Ollama), any OpenAI-compatible API, Anthropic Claude or Google Gemini |
 | 👥 **Shared accounts** | Invite by link, **access requests**, **ownership transfer** |
 | 🔑 **Single sign-on** | Sign in with your own OpenID Connect provider (Authentik, Keycloak, Pocket ID...), optional SSO-only servers, **sign out of all devices** |
 | 🛡️ **Roles & permissions** | **Parent / child** accounts, with a read-only budget for children |
-| 🌍 **Multilingual** | **English / French / German / Portuguese / Russian / Spanish / Catalan / Simplified Chinese / Japanese** interface with automatic detection |
+| 🌍 **Multilingual** | **English / French / German / Portuguese / Russian / Spanish / Catalan / Simplified Chinese / Japanese / Italian** interface with automatic detection |
 | 📴 **Offline mode** | Browse cached data without a connection (PWA) |
 
 ## 📸 Screenshots
@@ -93,16 +93,18 @@ On a phone:
 
 ## 🔗 Third-party integrations
 
-Connect OpenFamily to the rest of your self-hosted setup from the Integrations page, with no config file to edit.
+Connect OpenFamily to the rest of your self-hosted setup from the Integrations page, with no config file to edit. Each integration syncs when you press its button, or by itself every hour, every 6 hours or once a day.
 
 | App | Type | What is synced |
 |---|---|---|
 | **[Gladys Assistant](https://github.com/NexaFlowFrance/gladys-openfamily)** | 🏡 Home automation | The family calendar, shopping list and tasks in [Gladys](https://gladysassistant.com), the open-source home assistant made in France: dashboard widgets, scene actions and triggers. Installed from the Gladys integration store |
-| **Mealie** | 🍲 Recipes | Automatic import of all recipes (pagination, API v1 & v2) |
+| **Mealie** | 🍲 Recipes, shopping | Automatic import of all recipes (pagination, API v1 & v2), and what is left to buy on its shopping lists, with amounts and units |
 | **Tandoor** | 🌿 Recipes, meal plan | Import via the Django REST API (meal plan: "Import from Tandoor" button on the meal planning page) |
 | **Home Assistant** | 🏠 Shopping | Shopping-list sync over WebSocket (modern `todo` entities + legacy) |
-| **Grocy** | 🥦 Shopping & stock | Shopping list and stock synchronization |
-| **Nextcloud** | ☁️ Calendar | CalDAV import with auto-discovery and per-UID deduplication |
+| **Grocy** | 🥦 Shopping & stock | The shopping list with amounts and units, and the stock into the pantry (quantity, best-before date, fridge, freezer or cupboard), kept up to date at each sync |
+| **Homebox** | 📦 Home inventory | Scheduled maintenance and warranty ends in the calendar, inventory search, and a bought item added to the inventory with one button (Homebox 0.26 or later) |
+| **Nextcloud** | ☁️ Calendar | CalDAV import with auto-discovery and per-UID deduplication; choose which calendars come in, and who their events are for |
+| **Google Calendar** | 📅 Calendar | The appointments written in OpenFamily sent to a Google calendar you choose, as they change, series included. OpenFamily signs in with a Google service account, so it works on a server that cannot be reached from the Internet |
 
 > 🎬 Thanks to **[Makernix](https://www.youtube.com/@Makernix)**: the idea of connecting
 > OpenFamily to the self-hosted family ecosystem (Mealie, Grocy, Home Assistant, Nextcloud)
@@ -173,6 +175,14 @@ apps). It hosts nothing itself.
 Install the APK, allow installs from unknown sources when prompted, open the app and enter
 your server URL (e.g. `http://192.168.1.10:3000`, or your HTTPS / Tailscale address).
 
+**Notifications** show on the phone even when the app is closed. Appointment reminders are
+scheduled on the phone itself, to the minute. The rest (a task given to you, a birthday, a
+request to join the family) is checked about every 15 minutes in the background, straight
+from your server: no Google service and no third party in between. Allow notifications when
+the app asks, or later in Settings, Notifications.
+
+On Android 12 and later, the **Colour** setting can follow your phone's colours (Material You).
+
 > 🔄 **Stay up to date automatically:** add the repo to
 > **[Obtainium](https://github.com/ImranR98/Obtainium)** to receive app updates straight from
 > GitHub Releases, with no app store required.
@@ -200,9 +210,9 @@ npm run smoke:api
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-server:2.6.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-client:2.6.0
 ```
 
 then run `docker compose pull server client && docker compose up -d`, without `--build`. The image names need their `-server` / `-client` suffix. Settings such as `REGISTRATION_ENABLED` are read by the server at startup, so the published images need no rebuild.

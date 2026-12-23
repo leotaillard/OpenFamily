@@ -31,7 +31,7 @@ OpenFamily est une **alternative auto-hébergée à des applications comme Cozi 
 | | |
 |---|---|
 | 📱 **Une vraie application Android** | Un [APK](https://github.com/NexaFlowFrance/OpenFamily/releases/latest/download/OpenFamily.apk) qui se connecte à votre propre serveur, tenu à jour avec Obtainium. Sur les autres téléphones, l'application web s'installe sur l'écran d'accueil. |
-| 🔌 **Ouvert au reste de la maison** | Une [API documentée](API.md) avec jetons personnels et webhooks, et des intégrations avec Home Assistant, [Gladys Assistant](https://github.com/NexaFlowFrance/gladys-openfamily), Mealie, Tandoor, Grocy et Nextcloud. Votre domotique peut lire la journée de la famille et compléter la liste de courses. |
+| 🔌 **Ouvert au reste de la maison** | Une [API documentée](API.md) avec jetons personnels et webhooks, et des intégrations avec Home Assistant, [Gladys Assistant](https://github.com/NexaFlowFrance/gladys-openfamily), Mealie, Tandoor, Grocy, Nextcloud et Google Agenda. Votre domotique peut lire la journée de la famille et compléter la liste de courses. |
 | 🖼️ **À l'aise sur un mur** | Un mode kiosque pour une tablette dans la cuisine, avec écran de veille, et des pages sans connexion pensées pour un cadre e-paper ou une liseuse. |
 | 🤖 **Un assistant qui peut rester à la maison** | Ajoutez des éléments en langage naturel et recevez des idées de menus à partir de vos recettes, avec un modèle local via Ollama ou le fournisseur de votre choix. Facultatif, et éteint tant que vous ne l'avez pas configuré. |
 | 🐳 **En service en une commande** | [Un seul conteneur](#-docker-en-une-commande), rien à configurer. Sous Windows, un installateur sans Docker du tout. |
@@ -48,7 +48,7 @@ OpenFamily est une **alternative auto-hébergée à des applications comme Cozi 
 | 🗓️ **Planning hebdomadaire** | Horaires de travail et emploi du temps scolaire par membre |
 | 🍳 **Recettes** | Bibliothèque familiale, filtres avancés, temps de préparation |
 | 🍽️ **Planning repas** | Vue hebdomadaire, export PDF, liaison recettes |
-| 💰 **Budget** | Suivi mensuel, **graphiques**, **plafonds par catégorie avec alertes** |
+| 💰 **Budget** | Suivi mensuel, **graphiques**, **plafonds par catégorie avec alertes**, **comptes avec leur solde** et virements entre eux |
 | 👨‍👩‍👧‍👦 **Famille** | Profils membres, informations santé, contacts d'urgence |
 | 🔄 **Sync temps réel** | Mise à jour instantanée entre tous les appareils (WebSocket) |
 | 🔔 **Notifications** | Rappels de rendez-vous, alertes tâches (Web Push VAPID) + in-app |
@@ -58,7 +58,7 @@ OpenFamily est une **alternative auto-hébergée à des applications comme Cozi 
 | 👥 **Comptes partagés** | Invitations par lien, demandes d'accès, transfert de propriété |
 | 🔑 **Connexion unique (SSO)** | Connexion avec votre propre fournisseur OpenID Connect (Authentik, Keycloak, Pocket ID...), serveurs 100 % SSO en option, **déconnexion de tous les appareils** |
 | 🛡️ **Rôles & permissions** | Comptes **parent / enfant**, avec un budget en lecture seule pour les enfants |
-| 🌍 **Multilingue** | Interface **français / anglais / allemand / portugais / russe / espagnol / catalan / chinois simplifié / japonais** avec détection automatique |
+| 🌍 **Multilingue** | Interface **français / anglais / allemand / portugais / russe / espagnol / catalan / chinois simplifié / japonais / italien** avec détection automatique |
 | 📴 **Mode hors ligne** | Consultation des données en cache sans connexion (PWA) |
 
 ## 📸 Captures d'écran
@@ -85,14 +85,18 @@ Sur un téléphone :
 
 ## 🔗 Intégrations tierces
 
+Chaque intégration se synchronise quand vous appuyez sur son bouton, ou toute seule toutes les heures, toutes les 6 heures ou une fois par jour.
+
 | Application | Type | Ce qui est synchronisé |
 |---|---|---|
 | **[Gladys Assistant](https://github.com/NexaFlowFrance/gladys-openfamily)** | 🏡 Domotique | Le calendrier familial, la liste de courses et les tâches dans [Gladys](https://gladysassistant.com), l'assistant domotique open source français : widgets de tableau de bord, actions et déclencheurs de scène. S'installe depuis le store d'intégrations de Gladys |
-| **Mealie** | 🍲 Recettes | Import automatique des recettes (API v1 & v2) |
+| **Mealie** | 🍲 Recettes, courses | Import automatique des recettes (API v1 & v2), et de ce qu'il reste à acheter sur ses listes de courses, avec quantités et unités |
 | **Tandoor** | 🌿 Recettes, planning des repas | Import via l'API Django REST (planning : bouton « Importer depuis Tandoor » du planning des repas) |
 | **Home Assistant** | 🏠 Courses | Sync liste de courses via WebSocket |
-| **Grocy** | 🥦 Courses & stock | Synchronisation liste de courses et stock |
-| **Nextcloud** | ☁️ Calendrier | Import CalDAV avec découverte automatique |
+| **Grocy** | 🥦 Courses & stock | La liste de courses avec quantités et unités, et le stock dans le garde-manger (quantité, date de péremption, frigo, congélateur ou placard), tenu à jour à chaque synchronisation |
+| **Homebox** | 📦 Inventaire de la maison | Entretien prévu et fins de garantie dans le calendrier, recherche dans l'inventaire, et ajout d'un article acheté à l'inventaire en un bouton (Homebox 0.26 ou plus récent) |
+| **Nextcloud** | ☁️ Calendrier | Import CalDAV avec découverte automatique ; choix des agendas importés, et des membres à qui leurs événements reviennent |
+| **Google Agenda** | 📅 Calendrier | Les rendez-vous écrits dans OpenFamily envoyés vers un agenda Google de votre choix, au fil des changements, séries comprises. OpenFamily se connecte avec un compte de service Google : cela marche aussi sur un serveur qui n'est pas accessible depuis Internet |
 
 > 🎬 Merci à **[Makernix](https://www.youtube.com/@Makernix)** : c'est lors d'un échange direct avec lui que l'idée des intégrations tierces a émergé.
 
@@ -177,9 +181,9 @@ docker-compose up -d --build
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-server:2.6.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-client:2.6.0
 ```
 
 puis lancez `docker compose pull server client && docker compose up -d`, sans `--build`. Les noms d'image prennent bien le suffixe `-server` / `-client`. Les réglages comme `REGISTRATION_ENABLED` sont lus par le serveur au démarrage : les images publiées n'ont pas besoin d'être reconstruites.

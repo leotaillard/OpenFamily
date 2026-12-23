@@ -12,6 +12,7 @@ import appointmentsRoutes from './routes/appointments';
 import recipesRoutes from './routes/recipes';
 import mealPlansRoutes from './routes/mealPlans';
 import budgetRoutes from './routes/budget';
+import budgetAccountsRoutes from './routes/budgetAccounts';
 import familyRoutes from './routes/family';
 import dashboardRoutes from './routes/dashboard';
 import planningRoutes from './routes/planning';
@@ -32,6 +33,7 @@ import displayLinksRoutes, { displayPageRouter } from './routes/displayLinks';
 import apiTokensRoutes from './routes/apiTokens';
 import webhooksRoutes from './routes/webhooks';
 import { startWebhookDispatcher } from './lib/webhooks';
+import { startGoogleCalendarPush } from './lib/integrationSync';
 import { buildOpenApiDocument } from './lib/openapi';
 import { loadEnv } from './config/loadEnv';
 import logger, { redactPath } from './lib/logger';
@@ -65,6 +67,9 @@ const outboundRateLimiter = rateLimit({
     max: 30,
     standardHeaders: true,
     legacyHeaders: false,
+    // Reading the list of the family's integrations asks nobody outside, and
+    // several pages read it to know what to offer: it does not count.
+    skip: (req) => req.method === 'GET' && req.baseUrl === '/api/integrations' && req.path === '/',
     message: {
         success: false,
         error: 'Too many requests. Please try again later.'
@@ -199,6 +204,7 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 // API Routes
 // Outgoing webhooks follow what is broadcast to the apps (lib/webhooks).
 startWebhookDispatcher();
+startGoogleCalendarPush();
 
 app.use('/api/auth/login', authRateLimiter);
 app.use('/api/auth/register', authRateLimiter);
@@ -235,6 +241,7 @@ app.use('/api/appointments', appointmentsRoutes);
 app.use('/api/recipes', recipesRoutes);
 app.use('/api/meal-plans', mealPlansRoutes);
 app.use('/api/budget', budgetRoutes);
+app.use('/api/budget', budgetAccountsRoutes);
 app.use('/api/family', familyRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/planning', planningRoutes);

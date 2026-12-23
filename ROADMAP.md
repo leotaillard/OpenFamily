@@ -162,17 +162,52 @@ can shift based on feedback: issues and discussions are welcome.
   chosen albums.
 - **Japanese** *(v2.3)*: the interface, the server's texts and the guides,
   contributed by Hyd3-14; dates in Chinese and Japanese order.
+- **Nextcloud calendars, one by one** *(v2.4)*: choose which calendars are
+  imported, and the family members their events are for. An idea of
+  marianpaul.
+- **Told when a task is yours** *(v2.4)*: the person a task is given to gets
+  a notice in the app and on their devices; each account can turn it off.
+- **One day, two views on the kiosk** *(v2.4)*: "Today" lists appointments
+  and planning together; "Who's where" lists them by person.
+- **Argentine peso** *(v2.4)*, contributed by jmartinez-rs.
+- **Notifications on Android phones** *(v2.5)*: the app shows the family's
+  notifications even when it is closed, and appointment reminders are
+  scheduled on the phone itself.
+- **The Android app in its own colours** *(v2.5)*: the phone's bars take the
+  app's background, and "Phone colours" follows the wallpaper (Material You).
+- **Budget accounts** *(v2.5)*: accounts with their balance, and transfers
+  between them.
+- **Homebox** *(v2.5)*: maintenance and warranty ends in the calendar, an
+  inventory search, a bought item added to the inventory. Contributed by
+  rainearii.
+- **Meals, weeks ahead** *(v2.5)*: up to four weeks at once, meals and
+  recipes dragged onto the planner.
+- **Overlaps that warn** *(v2.5)*: two planning entries at the same time are
+  saved, with a warning on both.
+- **Times on tasks** *(v2.6)*: a task can be due at a given time, and is
+  late once that time has passed.
+- **Compact density** *(v2.6)*: tighter spacing, by default on a phone.
+- **Integrations that sync by themselves** *(v2.6)*: every hour, every 6
+  hours or once a day; Grocy's stock in the pantry, Mealie's shopping lists
+  with amounts and units.
+- **Italian** *(v2.6)*, contributed by earendil741.
+- **Other calendars, for the right people** *(v2.6)*: events from a
+  followed calendar or an imported file go to the family members they name,
+  by name or nickname. Based on a contribution by miraclemerkle-gif.
+- **Google Calendar** *(v2.6)*: the appointments written in OpenFamily sent to
+  a Google calendar, as they change. Works on a server that cannot be reached
+  from the Internet.
 
 ## Under consideration
 
 - **More languages**: the interface is available in English, French, German,
-  Portuguese, Russian, Spanish, Catalan, Simplified Chinese and Japanese. The i18n
+  Portuguese, Russian, Spanish, Catalan, Simplified Chinese, Japanese and Italian. The i18n
   infrastructure is in place (namespaced JSON locales); the goal is to add
-  Italian, Dutch and more, ideally through a community translation workflow
+  Dutch and more, ideally through a community translation workflow
   (e.g. Weblate). Contributions welcome.
 - **Two-way Google Calendar / CalDAV sync** (today: one-way from Nextcloud or any
-  iCal address, including Google, plus iCal export). CalDAV two-way first (covers Nextcloud, iCloud, Fastmail), Google later
-  (OAuth verification burden).
+  iCal address, including Google, plus iCal export, and OpenFamily's appointments
+  sent to a Google calendar). CalDAV two-way next (covers Nextcloud, iCloud, Fastmail).
 - **Self-hosted family location**: private location sharing via OwnTracks /
   Traccar / Home Assistant `device_tracker`, plus geo-reminders ("you're near the
   supermarket, 5 items on the list"). Would replace the static planning on the

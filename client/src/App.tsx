@@ -28,9 +28,11 @@ import More from './pages/More';
 import Join from './pages/Join';
 import Integrations from './pages/Integrations';
 import FamilyBoard from './pages/FamilyBoard';
+import { useAppointmentReminders } from './hooks/useAppointmentReminders';
+import { useDeviceNotifications } from './hooks/useDeviceNotifications';
 
 function App() {
-    const { isAuthenticated, loading, isModuleEnabled } = useAuth();
+    const { isAuthenticated, loading, isModuleEnabled, user } = useAuth();
     const { t } = useTranslation('common');
     const location = useLocation();
     const navigate = useNavigate();
@@ -41,6 +43,11 @@ function App() {
         isModuleEnabled(key) ? element : <Navigate to="/" replace />;
 
     const [serverReady, setServerReady] = useState(isServerConfigured());
+
+    // Native only: an Android WebView has no web push. Appointment reminders
+    // are scheduled on the phone, and the rest is checked in the background.
+    useAppointmentReminders(isAuthenticated);
+    useDeviceNotifications(isAuthenticated ? user?.id ?? null : null);
 
     // Native app, first launch: ask which self-hosted server to connect to.
     if (isNative() && !serverReady) {

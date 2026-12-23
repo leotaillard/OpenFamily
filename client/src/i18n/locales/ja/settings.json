@@ -31,7 +31,8 @@
       "green": "緑",
       "orange": "オレンジ",
       "slate": "スレート",
-      "violet": "紫"
+      "violet": "紫",
+      "phone": "スマートフォンの色"
     },
     "corners": "角",
     "cornersRound": "丸く",
@@ -45,6 +46,11 @@
     "subtitle": "このデバイスでのアプリの見た目です。",
     "text": "文字サイズ",
     "textLarge": "大きく",
+    "density": "表示密度",
+    "densityAuto": "自動",
+    "densityComfortable": "ゆったり",
+    "densityCompact": "コンパクト",
+    "densityHint": "自動では、スマートフォンでコンパクト、大きな画面でゆったりになります。文字の大きさは変わりません。",
     "textNormal": "標準",
     "theme": "テーマ",
     "themeDark": "ダーク",
@@ -163,9 +169,17 @@
     "disable": "通知を無効にする",
     "enable": "通知を有効にする",
     "inProgress": "処理中…",
-    "subtitle": "アプリを閉じていても、このデバイスで予定のリマインダーを受け取れます。",
+    "subtitle": "予定のリマインダーと、あなたに関係すること（あなたへのタスク、誕生日）を、アプリを閉じていてもこの端末で受け取ります。",
     "title": "プッシュ通知",
-    "unsupported": "このブラウザは通知に対応していません。"
+    "unsupported": "このブラウザは通知に対応していません。",
+    "phoneOn": "この電話の通知はオンです。予定のリマインダーは時間どおりに、その他（あなたへのタスク、誕生日、参加リクエスト）は約 15 分以内に届きます。",
+    "phoneOff": "この電話の通知はオフです。",
+    "phoneBlocked": "Android が OpenFamily の通知をブロックしています。電話の設定で許可してください。",
+    "phoneOpenSettings": "電話の設定を開く",
+    "exactHint": "Android は電池を節約するためにリマインダーを遅らせることがあります。正確なアラームを許可すると、リマインダーが分単位で時間どおりに届きます。",
+    "exactAction": "正確なアラームを許可",
+    "channelName": "家族",
+    "channelDescription": "リマインダー、あなたへのタスク、誕生日、参加リクエスト"
   },
   "profile": {
     "change": "写真を変更",
@@ -261,5 +275,9 @@
     "title": "Webhook",
     "urlLabel": "呼び出すアドレス",
     "urlPlaceholder": "http://192.168.1.10:8123/api/webhook/abc123"
+  },
+  "notifPrefs": {
+    "title": "通知するタイミング",
+    "taskAssigned": "タスクが自分に割り当てられたとき"
   }
 }

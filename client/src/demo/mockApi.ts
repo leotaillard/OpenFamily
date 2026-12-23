@@ -220,6 +220,26 @@ function recurringForMonth(month: number, year: number): Json[] {
         });
 }
 
+// The accounts with what each holds on a day: its first balance, then what was
+// put on it and moved since (the demo's recurring items are on no account).
+function budgetAccounts(asOf: string) {
+    const cents = (v: unknown) => Math.round(num(v) * 100);
+    const within = (date: unknown, account: Json) => String(date).slice(0, 10) >= String(account.opening_date) && String(date).slice(0, 10) <= asOf;
+    const accounts = (store.budgetAccounts as Json[]).map((account) => {
+        let balance = cents(account.initial_balance);
+        for (const e of store.budgetEntries as Json[]) {
+            if (e.account_id === account.id && within(e.date, account)) balance += cents(e.amount) * (e.is_expense === false ? 1 : -1);
+        }
+        for (const t of store.budgetTransfers as Json[]) {
+            if (!within(t.date, account)) continue;
+            if (t.to_account_id === account.id) balance += cents(t.amount);
+            if (t.from_account_id === account.id) balance -= cents(t.amount);
+        }
+        return { ...account, initial_balance: num(account.initial_balance), balance: balance / 100 };
+    });
+    return { as_of: asOf, accounts, total: accounts.reduce((sum, a) => sum + Math.round(a.balance * 100), 0) / 100 };
+}
+
 function budgetForecast(month: number, year: number) {
     const entries = entriesForMonth(month, year);
     const income = entries.filter((e) => !e.is_expense).reduce((s, e) => s + num(e.amount), 0);
@@ -321,7 +341,7 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         return ok({ token: 'demo-token', user: store.user });
     if (path === '/api/auth/currency') { store.user = { ...store.user, currency: body.currency }; return ok({ user: store.user }); }
     if (path === '/api/auth/language') {
-        if (!['fr', 'en', 'pt', 'ru', 'zh', 'es', 'ca', 'de', 'ja'].includes(String(body.language))) throw new Error('Invalid language'); // mirrors the server's 400
+        if (!['fr', 'en', 'pt', 'ru', 'zh', 'es', 'ca', 'de', 'ja', 'it'].includes(String(body.language))) throw new Error('Invalid language'); // mirrors the server's 400
         store.user = { ...store.user, language: body.language };
         return ok({ user: store.user });
     }
@@ -365,6 +385,22 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     // ── Shopping ──────────────────────────────────────────────────────────────
     if (path === '/api/shopping' && method === 'GET') return ok(store.shopping);
     if (path === '/api/shopping' && method === 'POST') return ok(create('shopping', { is_checked: false, ...body }));
+    if (path === '/api/recipes/add-to-shopping' && method === 'POST') {
+        // Strings, or { name, quantity, unit } when the recipe line said how much.
+        const onList = new Set((store.shopping as Json[]).map((it) => String(it.name).toLowerCase()));
+        let addedCount = 0;
+        let duplicateCount = 0;
+        for (const raw of (body.items as unknown[]) ?? []) {
+            const entry = (typeof raw === 'string' ? { name: raw } : raw) as Json;
+            const name = String(entry.name ?? '').trim();
+            if (!name) continue;
+            if (onList.has(name.toLowerCase())) { duplicateCount++; continue; }
+            create('shopping', { name, category: 'Alimentation', quantity: entry.quantity ?? null, unit: entry.unit ?? null, notes: body.recipeName ?? null, is_checked: false });
+            onList.add(name.toLowerCase());
+            addedCount++;
+        }
+        return { success: true, addedCount, duplicateCount };
+    }
     if (path === '/api/shopping/templates' && method === 'GET') return ok(store.shoppingTemplates);
     if (path === '/api/shopping/templates' && method === 'POST') return ok(create('shoppingTemplates', body));
     if (path === '/api/shopping/checked/clear') { store.shopping = (store.shopping as Json[]).filter((s) => !s.is_checked) as never; return ok({}); }
@@ -373,6 +409,10 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         const items = (tpl?.items as Json[]) || [];
         for (const it of items) create('shopping', { is_checked: false, ...it });
         return ok({});
+    }
+    if (seg[1] === 'shopping' && seg[3] === 'homebox' && method === 'POST') {
+        const added = update('shopping', seg[2], { homebox_entity_id: `demo-${seg[2]}` });
+        return ok(added ? { ...added, homebox_url: '#' } : null);
     }
     if (seg[1] === 'shopping' && seg[2] === 'templates' && method === 'DELETE') { remove('shoppingTemplates', seg[3]); return ok({}); }
     if (seg[1] === 'shopping' && seg.length === 3) {
@@ -665,7 +705,19 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     }
     if (path === '/api/meal-plans' && method === 'POST') {
         const recipe = (store.recipes as Json[]).find((r) => r.id === body.recipe_id);
-        return ok(create('mealPlans', { ...body, recipe: recipe ? { id: recipe.id, name: recipe.name } : undefined }));
+        const fields = { ...body, recipe: recipe ? { id: recipe.id, name: recipe.name } : undefined };
+        // One meal per slot, as on the server: the slot's meal is replaced.
+        const taken = (store.mealPlans as Json[]).find((mp) => mp.date === body.date && mp.meal_type === body.meal_type);
+        return ok(taken ? update('mealPlans', taken.id as string, fields) : create('mealPlans', fields));
+    }
+    if (seg[1] === 'meal-plans' && seg.length === 4 && seg[3] === 'move' && method === 'POST') {
+        const meals = store.mealPlans as Json[];
+        const moved = meals.find((mp) => mp.id === seg[2]);
+        if (!moved) throw new Error('Meal plan not found'); // mirrors the server's 404
+        const other = meals.find((mp) => mp.id !== moved.id && mp.date === body.date && mp.meal_type === body.meal_type);
+        if (other) update('mealPlans', other.id as string, { date: moved.date, meal_type: moved.meal_type });
+        update('mealPlans', moved.id as string, { date: body.date, meal_type: body.meal_type });
+        return ok({ id: moved.id, swapped_with: other ? other.id : null });
     }
     if (seg[1] === 'meal-plans' && seg.length === 3) {
         if (method === 'PUT') {
@@ -714,6 +766,29 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         if (method === 'PUT') return ok(update('budgetRecurring', seg[3], body));
         if (method === 'DELETE') { remove('budgetRecurring', seg[3]); return ok({}); }
     }
+    if (path === '/api/budget/accounts' && method === 'GET') return ok(budgetAccounts(q.as_of || new Date().toISOString().slice(0, 10)));
+    if (path === '/api/budget/accounts' && method === 'POST') {
+        const item = { id: uid(), kind: 'checking', initial_balance: 0, opening_date: new Date().toISOString().slice(0, 10), ...body };
+        (store.budgetAccounts as Json[]).push(item);
+        return ok({ id: item.id });
+    }
+    if (seg[1] === 'budget' && seg[2] === 'accounts' && seg.length === 4) {
+        if (method === 'PUT') return ok(update('budgetAccounts', seg[3], body));
+        if (method === 'DELETE') {
+            remove('budgetAccounts', seg[3]);
+            store.budgetTransfers = (store.budgetTransfers as Json[]).filter((t) => t.from_account_id !== seg[3] && t.to_account_id !== seg[3]) as never;
+            for (const e of [...(store.budgetEntries as Json[]), ...(store.budgetRecurring as Json[])]) if (e.account_id === seg[3]) e.account_id = null;
+            return ok({});
+        }
+    }
+    if (path === '/api/budget/transfers' && method === 'GET') {
+        const name = (id: unknown) => (store.budgetAccounts as Json[]).find((a) => a.id === id)?.name ?? '';
+        return ok((store.budgetTransfers as Json[])
+            .filter((t) => (!q.start_date || String(t.date) >= q.start_date) && (!q.end_date || String(t.date) <= q.end_date))
+            .map((t) => ({ ...t, from_account_name: name(t.from_account_id), to_account_name: name(t.to_account_id) })));
+    }
+    if (path === '/api/budget/transfers' && method === 'POST') return ok(create('budgetTransfers', body));
+    if (seg[1] === 'budget' && seg[2] === 'transfers' && seg.length === 4 && method === 'DELETE') { remove('budgetTransfers', seg[3]); return ok({}); }
     if (path === '/api/budget/entries' && method === 'GET') {
         let list = store.budgetEntries as Json[];
         if (q.start_date) list = list.filter((e) => (e.date as string) >= q.start_date);
@@ -798,8 +873,31 @@ async function route(method: string, path: string, q: Record<string, string>, bo
     // ── Integrations ────────────────────────────────────────────────────────────
     if (path === '/api/integrations' && method === 'GET') return ok(store.integrations);
     if (path === '/api/integrations/test') return { success: true, message: 'Connection successful (demo).' };
+    if (path === '/api/integrations' && method === 'POST' && body.type === 'googlecalendar') {
+        // The key is not kept, even in the demo: only the calendar is shown.
+        return ok(create('integrations', { type: 'googlecalendar', display_name: 'googlecalendar', base_url: 'https://www.googleapis.com', config: { calendar_id: body.calendar_id }, status: 'connected', last_synced_at: new Date().toISOString(), last_error: null }));
+    }
     if (path === '/api/integrations' && method === 'POST') return ok(create('integrations', { display_name: body.type, base_url: body.base_url, status: 'connected', last_synced_at: new Date().toISOString(), last_error: null, ...body }));
     if (seg[1] === 'integrations' && seg[3] === 'sync') return ok({});
+    if (seg[1] === 'integrations' && seg[3] === 'auto-sync' && method === 'PUT') {
+        return ok(update('integrations', seg[2], { auto_sync_hours: num(body.hours) }));
+    }
+    if (path === '/api/auth/notification-preferences') return ok({ task_assigned: method === 'PUT' ? body.task_assigned !== false : true });
+    if (path === '/api/integrations/nextcloud/calendars' && method === 'GET') return ok([
+        { href: '/remote.php/dav/calendars/demo/personal/', name: 'Personal', color: '#0082c9', enabled: true, member_ids: [] },
+        { href: '/remote.php/dav/calendars/demo/school/', name: 'School', color: '#16a34a', enabled: true, member_ids: [] },
+        { href: '/remote.php/dav/calendars/demo/contact_birthdays/', name: 'Contact birthdays', color: null, enabled: false, member_ids: [] },
+    ]);
+    if (path === '/api/integrations/nextcloud/calendars' && method === 'PUT') return ok(body.calendars ?? []);
+    if (path === '/api/integrations/homebox/search' && method === 'GET') {
+        const words = (q.q ?? '').trim().toLowerCase();
+        const inventory = [
+            { id: 'demo-drill', name: 'Cordless drill', description: '18 V, two batteries', quantity: 1, location: 'Garage', tags: ['Tools'], url: '#' },
+            { id: 'demo-ladder', name: 'Step ladder', description: '', quantity: 1, location: 'Garage', tags: [], url: '#' },
+            { id: 'demo-tent', name: 'Tent', description: '4 people', quantity: 1, location: 'Attic', tags: ['Camping'], url: '#' },
+        ];
+        return ok(inventory.filter((item) => `${item.name} ${item.description} ${item.location}`.toLowerCase().includes(words)));
+    }
     if (path === '/api/integrations/immich/albums') return ok({ albums: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Holidays', count: 42 }, { id: '22222222-2222-4222-8222-222222222222', name: 'Family', count: 128 }], source: 'all', albumIds: [] });
     if (path === '/api/integrations/immich/photos' && method === 'PUT') return ok({ source: body.source ?? 'all', albumIds: body.albumIds ?? [] });
     if (seg[1] === 'integrations' && seg.length === 3 && method === 'DELETE') { remove('integrations', seg[2]); return ok({}); }

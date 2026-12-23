@@ -54,7 +54,7 @@ OpenFamily 是 **Cozi 和 FamilyWall 等应用的自托管替代方案**：将�
 | 🗓️ **每周计划** | 按家庭成员管理工作时间和课程安排 |
 | 🍳 **食谱** | 家庭食谱库、高级筛选、准备和烹饪时间 |
 | 🍽️ **餐食计划** | 每周视图、PDF 导出、关联食谱 |
-| 💰 **预算** | 每月跟踪、**图表**、**分类限额和警报**、定期扣款 |
+| 💰 **预算** | 每月跟踪、**图表**、**分类限额和警报**、定期扣款、**各账户余额**及账户间转账 |
 | 👨‍👩‍👧‍👦 **家庭** | 成员档案、健康信息、紧急联系人 |
 | 🔄 **实时同步** | 通过 WebSocket 在所有设备之间即时更新 |
 | 🔔 **通知** | 日程提醒、任务警报（Web Push VAPID）和应用内通知 |
@@ -64,7 +64,7 @@ OpenFamily 是 **Cozi 和 FamilyWall 等应用的自托管替代方案**：将�
 | 👥 **共享账号** | 通过链接邀请、**访问请求**、**所有权转让** |
 | 🔑 **单点登录** | 使用您自己的 OpenID Connect 身份提供商登录（Authentik、Keycloak、Pocket ID……），可选仅限 SSO 的服务器，**在所有设备上退出登录** |
 | 🛡️ **角色与权限** | **家长/孩子**账号，孩子只能以只读方式查看预算 |
-| 🌍 **多语言** | 支持**英语/法语/德语/葡萄牙语/俄语/西班牙语/加泰罗尼亚语/简体中文/日语**界面和自动检测 |
+| 🌍 **多语言** | 支持**英语/法语/德语/葡萄牙语/俄语/西班牙语/加泰罗尼亚语/简体中文/日语/意大利语**界面和自动检测 |
 | 📴 **离线模式** | 无网络连接时仍可浏览缓存数据（PWA） |
 
 ## 📸 界面截图
@@ -96,11 +96,13 @@ OpenFamily 是 **Cozi 和 FamilyWall 等应用的自托管替代方案**：将�
 | 应用 | 类型 | 同步内容 |
 |---|---|---|
 | **[Gladys Assistant](https://github.com/NexaFlowFrance/gladys-openfamily)** | 🏡 智能家居 | 在法国的开源智能家居助手 [Gladys](https://gladysassistant.com) 中显示家庭日历、购物清单和任务：仪表盘小组件、场景动作和触发器。从 Gladys 集成商店安装 |
-| **Mealie** | 🍲 食谱 | 自动导入所有食谱（分页、API v1 和 v2） |
+| **Mealie** | 🍲 食谱、购物 | 自动导入所有食谱（分页、API v1 和 v2），以及购物清单上还要买的东西（含数量和单位） |
 | **Tandoor** | 🌿 食谱 | 通过 Django REST API 导入 |
 | **Home Assistant** | 🏠 购物 | 通过 WebSocket 同步购物清单（现代 `todo` 实体和旧版实体） |
-| **Grocy** | 🥦 购物与库存 | 同步购物清单和库存 |
-| **Nextcloud** | ☁️ 日历 | 通过自动发现和按 UID 去重导入 CalDAV |
+| **Grocy** | 🥦 购物与库存 | 购物清单（含数量和单位），库存导入储藏室并在每次同步时更新 |
+| **Homebox** | 📦 家庭物品清单 | 维护计划和保修到期日进入日历，可搜索库存，并可一键把买到的物品加入库存（需要 Homebox 0.26 或更高版本） |
+| **Nextcloud** | ☁️ 日历 | 通过自动发现和按 UID 去重导入 CalDAV；可选择要导入的日历，以及其中事件属于哪些成员 |
+| **Google 日历** | 📅 日历 | 将在 OpenFamily 中写下的约会（包括重复约会）随时发送到您选择的 Google 日历。OpenFamily 通过 Google 服务账号连接，因此服务器无法从互联网访问时也能使用 |
 
 > 🎬 感谢 **[Makernix](https://www.youtube.com/@Makernix)**：将 OpenFamily 与自托管家庭生态系统
 > （Mealie、Grocy、Home Assistant、Nextcloud）连接起来的想法，来自与他的一次直接交流。
@@ -190,9 +192,9 @@ npm run smoke:api
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-server:2.6.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-client:2.6.0
 ```
 
 然后运行 `docker compose pull server client && docker compose up -d`（不要加 `--build`）。镜像名必须带 `-server` / `-client` 后缀。`REGISTRATION_ENABLED` 等设置由服务器在启动时读取，已发布的镜像无需重新构建。

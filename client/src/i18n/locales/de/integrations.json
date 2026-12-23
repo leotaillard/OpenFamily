@@ -9,6 +9,13 @@
   },
   "lastSync": "Synchronisiert {{date}}",
   "syncTitle": "Synchronisieren",
+  "autoSync": {
+    "label": "Automatisch synchronisieren",
+    "off": "Nie",
+    "hourly": "Stündlich",
+    "six": "Alle 6 Stunden",
+    "daily": "Einmal am Tag"
+  },
   "disconnectTitle": "Trennen",
   "confirmDisconnect": "Diese Integration trennen?",
   "modal": {
@@ -18,7 +25,8 @@
     "connecting": "Verbinde…",
     "connectBtn": "Verbinden",
     "encrypted": "Zugangsdaten werden mit AES-256 verschlüsselt und nur auf deinem Server gespeichert.",
-    "error": "Fehler"
+    "error": "Fehler",
+    "chooseFile": "Datei auswählen"
   },
   "syncs": {
     "recipes": "Rezepte",
@@ -32,7 +40,7 @@
   "catalog": {
     "mealie": {
       "tagline": "Rezeptverwaltung",
-      "description": "Importiere deine Rezepte und Menüs aus deiner selbst gehosteten Mealie-Instanz.",
+      "description": "Importiere deine Rezepte und das, was auf deinen Mealie-Einkaufslisten noch zu kaufen ist.",
       "urlLabel": "Instanz-URL",
       "urlPlaceholder": "https://mealie.meinedomain.de",
       "keyLabel": "API-Schlüssel",
@@ -58,11 +66,19 @@
     },
     "grocy": {
       "tagline": "Haushaltsverwaltung",
-      "description": "Synchronisiere deine Einkaufsliste und deinen Vorrat aus Grocy.",
+      "description": "Übernimm deine Grocy-Einkaufsliste und den Vorrat in die Vorratskammer.",
       "urlLabel": "Instanz-URL",
       "urlPlaceholder": "https://grocy.meinedomain.de",
       "keyLabel": "API-Schlüssel",
       "keyPlaceholder": "Aus Grocy > Verwalten > API-Schlüssel"
+    },
+    "homebox": {
+      "tagline": "Haushaltsinventar",
+      "description": "Übernimm Wartungstermine und Garantieenden aus Homebox in deinen Kalender.",
+      "urlLabel": "Instanz-URL",
+      "urlPlaceholder": "https://homebox.meinedomain.de",
+      "keyLabel": "API-Schlüssel",
+      "keyPlaceholder": "Ein in Homebox erstellter API-Schlüssel"
     },
     "nextcloud": {
       "tagline": "Persönliche Cloud",
@@ -81,6 +97,19 @@
       "urlPlaceholder": "https://immich.meinedomain.de",
       "keyLabel": "API-Schlüssel",
       "keyPlaceholder": "Aus Immich > Kontoeinstellungen > API-Schlüssel"
+    },
+    "googlecalendar": {
+      "name": "Google Kalender",
+      "tagline": "Eure Termine im Google Kalender",
+      "description": "Sendet die in OpenFamily eingetragenen Termine an einen Google Kalender eurer Wahl, bei jeder Änderung. Funktioniert auch, wenn euer Server nicht aus dem Internet erreichbar ist.",
+      "keyLabel": "Schlüssel des Dienstkontos (JSON-Datei)",
+      "keyPlaceholder": "Inhalt der Schlüsseldatei einfügen oder die Datei unten auswählen",
+      "calendarLabel": "Kalender-ID",
+      "calendarPlaceholder": "abc123@group.calendar.google.com",
+      "step1": "Erstellt in der Google Cloud Console ein Projekt, aktiviert die Google Calendar API, legt dann ein Dienstkonto an und ladet einen JSON-Schlüssel dafür herunter.",
+      "step2": "Öffnet im Google Kalender die Einstellungen des zu füllenden Kalenders und teilt ihn mit der Adresse des Dienstkontos, mit „Änderungen an Terminen vornehmen“.",
+      "step3": "Fügt hier den Schlüssel ein, dazu die Kalender-ID, die in denselben Einstellungen unter „Kalender integrieren“ steht.",
+      "confirmDisconnect": "Google Kalender trennen? Die Termine, die OpenFamily in diesen Kalender gestellt hat, werden daraus entfernt."
     }
   },
   "outside": {
@@ -129,5 +158,28 @@
     "unreachable": "Immich ist gerade nicht erreichbar.",
     "gone_one": "Ein gewähltes Album gibt es in Immich nicht mehr.",
     "gone_other": "{{count}} gewählte Alben gibt es in Immich nicht mehr."
+  },
+  "nextcloudCalendars": {
+    "title": "Zu importierende Kalender",
+    "hint": "Wähle, welche Kalender in OpenFamily kommen und für wen ihre Termine sind. Bereits importierte Termine ohne Person bekommen sie bei der nächsten Synchronisierung; von Hand geänderte Personen bleiben.",
+    "for": "Für",
+    "none": "Dieses Konto hat keinen Kalender.",
+    "saved": "Gespeichert. Gilt ab der nächsten Synchronisierung.",
+    "error": "Speichern nicht möglich. Versuche es erneut.",
+    "unreachable": "Nextcloud ist gerade nicht erreichbar."
+  },
+  "homeboxSearch": {
+    "title": "In Homebox suchen",
+    "hint": "Finde heraus, wo etwas aufbewahrt wird und wie viele noch da sind.",
+    "pantryTitle": "Anderswo im Haus",
+    "pantryHint": "Im Homebox-Inventar suchen: Werkzeug, Ersatzteile, Geräte.",
+    "label": "Homebox durchsuchen",
+    "placeholder": "Z. B. Bohrmaschine, Glühbirnen",
+    "search": "Suchen",
+    "searching": "Suche läuft…",
+    "empty": "Nichts in Homebox passt zu „{{query}}“.",
+    "unreachable": "Homebox ist gerade nicht erreichbar.",
+    "quantity": "Menge: {{value}}",
+    "open": "In Homebox öffnen"
   }
 }

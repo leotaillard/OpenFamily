@@ -58,13 +58,13 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 - Module facultatif : une famille qui ne s'en sert pas le masque dans Paramètres
 
 ### ✅ Gestion des tâches
-- Création de tâches avec titre, description et date d'échéance
+- Création de tâches avec titre, description et date d'échéance, avec une heure si besoin (« sortir les poubelles avant 19 h ») : sans heure, la tâche est due avant la fin du jour
 - **Tâches récurrentes** : quotidiennes, hebdomadaires, mensuelles ou annuelles
   - Une tâche récurrente cochée redevient à faire d'elle-même : le lendemain pour une tâche quotidienne, le lundi suivant pour une hebdomadaire, le premier du mois suivant pour une mensuelle. Les points déjà gagnés sont conservés, et la tâche peut en rapporter de nouveau.
   - Avec une date d'échéance, la tâche suit cette date : elle revient le lendemain de l'échéance, et l'échéance passe à la suivante (même jour de la semaine, même jour du mois).
   - Une tâche cochée par un enfant et en attente de validation attend le parent.
 - **3 niveaux de priorité** : Basse, Moyenne, Haute
-- **Assignation** à un membre de la famille
+- **Assignation** à un membre de la famille. Un membre relié à un compte (page Famille) est prévenu dans l'application, et par notification push sur ses appareils, quand une tâche lui est confiée. Chacun peut l'éteindre dans Paramètres, Notifications.
 - Suivi de l'avancement et statistiques de complétion
 
 ### 📅 Calendrier / Rendez-vous
@@ -75,6 +75,8 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 - Notes complémentaires par événement
 - **Répétition** : chaque jour, semaine, mois ou année, ou tous les N (toutes les deux semaines, tous les dix jours). Une répétition hebdomadaire peut tomber sur des jours choisis : du lundi au vendredi, le week-end, ou les jours de votre choix.
 - **Anniversaires** : chaque membre dont la date de naissance est renseignée sur la page Famille a son anniversaire dans le calendrier, chaque année, avec l'âge atteint. Il n'y a rien à saisir. Les anniversaires apparaissent aussi dans le kiosque, les liens d'affichage et le flux iCal, et toute la famille reçoit une notification le matin du jour même. Une personne née un 29 février est fêtée le 28 les années sans 29. Pour quelqu'un qui n'est pas dans la famille (grands-parents, amis), créez un rendez-vous répété chaque année.
+- **Autres calendriers** : un agenda suivi par son adresse iCal (Google, Outlook, Apple...) ou un fichier .ics importé peut donner chaque événement aux personnes qu'il nomme. OpenFamily cherche le prénom de chaque membre, ou les surnoms renseignés sur la page Famille, dans le titre de l'événement. L'événement prend la couleur de la personne, et un événement pour plusieurs personnes montre toutes leurs couleurs. Les personnes choisies à la main sur un événement ne sont jamais remplacées. Avant un import, un aperçu indique ce qui sera ajouté. Un événement déjà dans le calendrier n'est pas ajouté une deuxième fois, et le même événement dans deux agendas suivis s'affiche une seule fois. Rien n'est jamais supprimé pour être un doublon.
+- **Vers Google Agenda** : depuis la page Intégrations, les rendez-vous écrits dans OpenFamily sont envoyés vers un agenda Google choisi, à chaque changement, séries comprises (une date supprimée d'une série en est retirée, une date modifiée devient un événement à part). C'est OpenFamily qui appelle Google, avec un compte de service : il suffit de créer ce compte dans la console Google Cloud (API Google Calendar activée, clé JSON), de partager l'agenda avec son adresse en lui donnant le droit « Apporter des modifications aux événements », puis de coller la clé et l'ID de l'agenda. Cela marche donc aussi sur un serveur qui n'est accessible que par un VPN. Les événements des agendas suivis, de Nextcloud, de Homebox ou d'un fichier importé ne sont pas envoyés. Les rappels choisis dans OpenFamily deviennent les rappels de l'événement Google. Les rendez-vous passés de plus de 30 jours ne sont pas envoyés. Déconnecter l'intégration retire de l'agenda les événements qu'OpenFamily y a mis.
 
 ### 🗓️ Planning hebdomadaire
 - Gestion des emplois du temps de chaque membre de la famille
@@ -82,6 +84,7 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 - Créneaux horaires par jour de la semaine (lundi → dimanche)
 - Indication du lieu pour chaque créneau
 - Un créneau revient chaque semaine, une seule semaine, ou **toutes les N semaines** à partir de la semaine affichée. Deux créneaux une semaine sur deux, en alternance, peuvent occuper la même heure (garde alternée, équipes).
+- Deux créneaux d'une même personne à la même heure sont permis : chacun porte alors la mention « Chevauche … ». Un créneau répété annulé pour une date (bouton « Annuler cette fois-ci ») laisse l'heure libre ce jour-là.
 
 ### 🍳 Bibliothèque de recettes
 - Ajout de recettes avec ingrédients, instructions pas à pas et photo
@@ -103,6 +106,7 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 - **Statistiques visuelles** avec graphiques (Recharts)
 - Assignation des dépenses à un membre de la famille
 - Vue mensuelle avec comparaison budget prévu vs réel
+- **Comptes** (compte courant, épargne, espèces) avec leur solde, mois après mois, et **virements** entre comptes
 
 ### 👨‍👩‍👧‍👦 Gestion de la famille
 - Profil détaillé pour chaque membre : nom, date de naissance, couleur, avatar
@@ -117,7 +121,7 @@ OpenFamily centralise l'ensemble de l'organisation d'un foyer en un seul outil. 
 ### ⚙️ Paramètres
 - Export / import des données (transfert de données)
 - Personnalisation de l'application
-- **Apparence**, propre à chaque appareil : thème clair, sombre ou celui de l'appareil, couleur d'accent (corail, bleu, vert, violet, orange, ardoise), angles arrondis ou droits, taille du texte normale ou grande
+- **Apparence**, propre à chaque appareil : thème clair, sombre ou celui de l'appareil, couleur d'accent (corail, bleu, vert, violet, orange, ardoise), angles arrondis ou droits, taille du texte normale ou grande, densité (auto, aérée ou compacte : en auto, un téléphone est compact et un plus grand écran aéré ; le texte garde sa taille)
 - **Navigation au choix** sur grand écran : une barre avec les rubriques de tous les jours, placée en bas, à gauche ou à droite, le reste étant derrière « Plus » ; ou le menu latéral complet. Sur téléphone, la barre est toujours en bas
 - **Configuration guidée au premier lancement** : la personne qui crée une famille choisit la langue et le thème, ajoute les membres du foyer (avec leur date de naissance pour les anniversaires) et décoche les rubriques dont la famille n'a pas besoin. Trois étapes, que l'on peut passer, et tout se change ensuite ici
 - **Mot de passe oublié** : réinitialisation par lien e-mail (valable 60 minutes, à usage
@@ -169,6 +173,9 @@ navigateur d'une liseuse, tablette murale.
   les paramètres, avec la date de sa dernière utilisation.
 - **Contenu** : rendez-vous du jour et du lendemain, repas, qui est où, tâches, courses et
   mots de la famille. Les modules que la famille a désactivés n'apparaissent pas.
+  « Aujourd'hui » range ensemble, par heure, les rendez-vous et le planning de la semaine ;
+  « Qui est où » montre, par personne, le planning et les rendez-vous auxquels quelqu'un
+  participe. Le kiosque fait de même.
 - **Rendu** : une page HTML complète produite par le serveur, sans JavaScript, donc lisible
   par un outil qui capture la page dès son chargement et par le navigateur d'une liseuse.
   Elle s'adapte à la taille de l'écran : ce qui ne tient pas est retiré bloc par bloc,
@@ -346,6 +353,8 @@ Le projet utilise les **npm workspaces** pour structurer le code en 3 packages :
 
 Le projet inclut des dossiers `android/` et `ios/`, indiquant un support mobile via **Capacitor** (pont entre l'application web et les APIs natives iOS/Android). Cela permet de publier l'application sur le **Google Play Store** et l'**Apple App Store** en plus de la version web.
 
+Dans l'application Android, les notifications arrivent même application fermée, sans service Google ni tiers. Les rappels de rendez-vous sont programmés sur le téléphone, à la minute. Le reste (tâche confiée, anniversaire, demande pour rejoindre la famille) est relevé auprès du serveur environ toutes les 15 minutes, avec un jeton propre au téléphone, retiré à la déconnexion. Les barres du téléphone prennent la couleur de l'application, et à partir d'Android 12 la couleur de l'application peut suivre celle du téléphone (Material You).
+
 ---
 
 ## Structure du projet
@@ -453,6 +462,8 @@ OpenFamily utilise **PostgreSQL 16** avec le schéma suivant :
 | `meal_plans` | Planning des repas (lié aux recettes) |
 | `budget_entries` | Revenus et dépenses |
 | `budget_limits` | Limites mensuelles par catégorie |
+| `budget_accounts` | Comptes du foyer (solde de départ et date à laquelle il est connu) |
+| `budget_transfers` | Virements entre comptes |
 | `notifications` | Notifications internes |
 | `push_subscriptions` | Abonnements push (Web Push / VAPID) |
 | `family_invites` | Invitations à rejoindre une famille (jeton, rôle, expiration) |

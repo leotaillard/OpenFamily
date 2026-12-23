@@ -29,6 +29,8 @@ export const FAMILY_TABLES: ReadonlyArray<{ table: string; column: string }> = [
     { table: 'recipes', column: 'user_id' },
     { table: 'meal_plans', column: 'user_id' },
     { table: 'budget_entries', column: 'user_id' },
+    { table: 'budget_transfers', column: 'user_id' },
+    { table: 'budget_accounts', column: 'user_id' },
     { table: 'budget_limits', column: 'user_id' },
     { table: 'recurring_expenses', column: 'user_id' },
     { table: 'recurring_expense_logs', column: 'user_id' },
@@ -65,6 +67,7 @@ export const FAMILY_USER_COLUMNS: ReadonlyArray<{ column: string; reset: string 
 export const ACCOUNT_REFERENCES: ReadonlyArray<string> = [
     'notifications.user_id',
     'push_subscriptions.user_id',
+    'notification_devices.user_id',
     'password_resets.user_id',
     'user_identities.user_id',
     'oidc_flows.link_user_id',

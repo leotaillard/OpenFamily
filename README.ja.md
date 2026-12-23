@@ -56,7 +56,7 @@ OpenFamily は **Cozi や FamilyWall のようなアプリのセルフホスト�
 | 🗓️ **週間予定** | 家族一人ひとりの仕事の時間と学校の時間割 |
 | 🍳 **レシピ** | 家族のライブラリ、詳細な絞り込み、下ごしらえ・調理時間 |
 | 🍽️ **献立** | 週間表示、PDF 書き出し、レシピとの連携 |
-| 💰 **予算** | 月別の記録、**グラフ**、**カテゴリ別の上限とアラート**、定期的な引き落とし |
+| 💰 **予算** | 月別の記録、**グラフ**、**カテゴリ別の上限とアラート**、定期的な引き落とし、**口座ごとの残高**と口座間の振替 |
 | 👨‍👩‍👧‍👦 **家族** | メンバーのプロフィール、健康情報、緊急連絡先 |
 | 🔄 **リアルタイム同期** | 全デバイスへ即時反映（WebSocket） |
 | 🔔 **通知** | 予定のリマインダー、タスクのアラート（Web Push VAPID）とアプリ内通知 |
@@ -66,7 +66,7 @@ OpenFamily は **Cozi や FamilyWall のようなアプリのセルフホスト�
 | 👥 **共有アカウント** | リンクで招待、**アクセスリクエスト**、**所有権の移譲** |
 | 🔑 **シングルサインオン** | 自分の OpenID Connect プロバイダー（Authentik、Keycloak、Pocket ID など）でログイン。SSO のみのサーバーも可、**全デバイスからログアウト** |
 | 🛡️ **役割と権限** | **保護者／子ども**アカウント、子どもの予算は読み取り専用 |
-| 🌍 **多言語** | **英語／フランス語／ドイツ語／ポルトガル語／ロシア語／スペイン語／カタルーニャ語／簡体字中国語／日本語**の画面、自動判定つき |
+| 🌍 **多言語** | **英語／フランス語／ドイツ語／ポルトガル語／ロシア語／スペイン語／カタルーニャ語／簡体字中国語／日本語／イタリア語**の画面、自動判定つき |
 | 📴 **オフラインモード** | 接続なしでキャッシュ済みデータを閲覧（PWA） |
 
 ## 📸 スクリーンショット
@@ -98,11 +98,13 @@ OpenFamily は **Cozi や FamilyWall のようなアプリのセルフホスト�
 | アプリ | 種別 | 同期されるもの |
 |---|---|---|
 | **[Gladys Assistant](https://github.com/NexaFlowFrance/gladys-openfamily)** | 🏡 ホームオートメーション | フランス発のオープンソースのホームアシスタント [Gladys](https://gladysassistant.com) で家族のカレンダー、買い物リスト、タスクを表示: ダッシュボードのウィジェット、シーンのアクションとトリガー。Gladys の連携ストアからインストール |
-| **Mealie** | 🍲 レシピ | 全レシピの自動取り込み（ページング、API v1・v2） |
+| **Mealie** | 🍲 レシピ、買い物 | 全レシピの自動取り込み（ページング、API v1・v2）と、買い物リストでまだ買っていないもの（数量・単位つき） |
 | **Tandoor** | 🌿 レシピ、献立 | Django REST API 経由の取り込み（献立: 献立ページの「Tandoor から取り込む」ボタン） |
 | **Home Assistant** | 🏠 買い物 | WebSocket 経由の買い物リスト同期（モダンな `todo` エンティティとレガシー形式） |
-| **Grocy** | 🥦 買い物と在庫 | 買い物リストと在庫の同期 |
-| **Nextcloud** | ☁️ カレンダー | 自動発見と UID 単位の重複排除つき CalDAV 取り込み |
+| **Grocy** | 🥦 買い物と在庫 | 買い物リスト（数量・単位つき）と、在庫をパントリーへ。同期のたびに更新 |
+| **Homebox** | 📦 家財の管理 | メンテナンス予定と保証終了日をカレンダーに表示、在庫の検索、購入した品をボタンひとつで在庫に追加（Homebox 0.26 以降） |
+| **Nextcloud** | ☁️ カレンダー | 自動発見と UID 単位の重複排除つき CalDAV 取り込み。取り込むカレンダーと、その予定の対象メンバーを選べます |
+| **Google カレンダー** | 📅 カレンダー | OpenFamily で書いた予定（繰り返しを含む）を、変更のたびに選んだ Google カレンダーへ送ります。Google のサービス アカウントで接続するので、インターネットから接続できないサーバーでも使えます |
 
 > 🎬 **[Makernix](https://www.youtube.com/@Makernix)** さんに感謝:
 > OpenFamily をセルフホストの家族向けエコシステム（Mealie、Grocy、Home Assistant、Nextcloud）と
@@ -200,9 +202,9 @@ npm run smoke:api
 ```yaml
 services:
   server:
-    image: ghcr.io/nexaflowfrance/openfamily-server:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-server:2.6.0
   client:
-    image: ghcr.io/nexaflowfrance/openfamily-client:2.3.0
+    image: ghcr.io/nexaflowfrance/openfamily-client:2.6.0
 ```
 
 そのうえで `--build` なしで `docker compose pull server client && docker compose up -d` を実行します。イメージ名には `-server` / `-client` の接尾辞が必要です。`REGISTRATION_ENABLED` のような設定はサーバーが起動時に読むため、公開イメージの再ビルドは要りません。
